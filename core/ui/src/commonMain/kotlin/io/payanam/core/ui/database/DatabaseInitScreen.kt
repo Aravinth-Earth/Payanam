@@ -177,7 +177,8 @@ fun DatabaseInitScreen(
     }
     Surface(
         modifier = Modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .testTag(TestTags.DatabaseInit.SCREEN),
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(
