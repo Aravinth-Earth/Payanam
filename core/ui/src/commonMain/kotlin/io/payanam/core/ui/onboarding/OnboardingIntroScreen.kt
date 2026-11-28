@@ -40,12 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.UiStrings
+import io.payanam.core.ui.theme.tamilFontFamily
 import kotlinx.coroutines.launch
 
 /**
@@ -71,21 +72,9 @@ fun OnboardingIntroScreen(
     val strings = UiStrings.of(language)
     val pages =
         listOf(
-            OnboardingPage(
-                title = strings.onboardingSlide1Title,
-                desc = strings.onboardingSlide1Desc,
-                icon = Icons.Default.Lock,
-            ),
-            OnboardingPage(
-                title = strings.onboardingSlide2Title,
-                desc = strings.onboardingSlide2Desc,
-                icon = Icons.Default.AutoGraph,
-            ),
-            OnboardingPage(
-                title = strings.onboardingSlide3Title,
-                desc = strings.onboardingSlide3Desc,
-                icon = Icons.Default.Style,
-            ),
+            OnboardingPage(title = strings.onboardingSlide1Title, icon = Icons.Default.Lock),
+            OnboardingPage(title = strings.onboardingSlide2Title, icon = Icons.Default.AutoGraph),
+            OnboardingPage(title = strings.onboardingSlide3Title, icon = Icons.Default.Style),
         )
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
@@ -104,7 +93,7 @@ fun OnboardingIntroScreen(
                         .weight(1f)
                         .fillMaxWidth(),
             ) { pageIndex ->
-                OnboardingSlideContent(page = pages[pageIndex])
+                OnboardingSlideContent(page = pages[pageIndex], messageStyle = onboardingMessageStyle(language))
             }
 
             // Pager Indicators & Actions
@@ -192,18 +181,33 @@ fun OnboardingIntroScreen(
     }
 }
 
+/**
+ * One slide, laid out in SLOTS rather than centred by its content.
+ *
+ * The icon and the message sit at fixed offsets, and the message reserves two lines whether the language
+ * fills one of them or both. That is what keeps English and Tamil agreeing on where things are: Tamil wraps
+ * where English does not, and a content-centred column would move everything below it depending on the
+ * language on screen. Position is a property of the screen, not of the copy.
+ *
+ * There is ONE piece of copy, set as body text rather than as a headline. The screen's job is orientation -
+ * three ideas, one per slide - so a bold title over an explaining paragraph was reading the same thing
+ * twice, and the paragraph is the part that grows longest in Tamil.
+ */
 @Composable
-private fun OnboardingSlideContent(page: OnboardingPage) {
+private fun OnboardingSlideContent(
+    page: OnboardingPage,
+    messageStyle: TextStyle,
+) {
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
+        Spacer(modifier = Modifier.height(SLIDE_ICON_TOP_DP.dp))
         Surface(
-            modifier = Modifier.size(120.dp),
+            modifier = Modifier.size(SLIDE_ICON_SIZE_DP.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
@@ -216,26 +220,46 @@ private fun OnboardingSlideContent(page: OnboardingPage) {
                 )
             }
         }
-        Spacer(modifier = Modifier.height(48.dp))
+        // The message sits between the icon and the actions rather than under the icon: the slide reads
+        // icon -> idea -> controls, and the two weights keep that middle band optically centred without
+        // letting either language move it.
+        Spacer(modifier = Modifier.weight(1f))
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+            style = messageStyle,
             textAlign = TextAlign.Center,
+            minLines = 2,
+            modifier = Modifier.height(SLIDE_MESSAGE_HEIGHT_DP.dp),
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = page.desc,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            lineHeight = TextUnit.Unspecified,
-        )
+        Spacer(modifier = Modifier.weight(1f))
     }
+}
+
+private const val SLIDE_ICON_TOP_DP = 96
+private const val SLIDE_ICON_SIZE_DP = 120
+
+/** Two lines of a 16sp message with a 1.6 line height, reserved so the language cannot move the buttons. */
+private const val SLIDE_MESSAGE_HEIGHT_DP = 52
+
+/**
+ * The message style per language.
+ *
+ * Body size, not a headline: the slide states one thing and stops. Tamil gets a taller line box because its
+ * ascenders and descenders reach further, and a slightly narrower size because the script sets wider per
+ * word - about eight percent, which is a nudge rather than a different type role.
+ */
+@Composable
+private fun onboardingMessageStyle(language: UiLanguage): TextStyle {
+    val base = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal)
+    if (language != UiLanguage.TAMIL) return base
+    return base.copy(
+        fontFamily = tamilFontFamily(),
+        fontSize = base.fontSize * 0.94f,
+        lineHeight = base.lineHeight * 1.1f,
+    )
 }
 
 private data class OnboardingPage(
     val title: String,
-    val desc: String,
     val icon: ImageVector,
 )
