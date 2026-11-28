@@ -732,7 +732,11 @@ internal fun desktopRootSurface(
     // and the dynamic-colour seam runs here too (the desktop's actual answers null, selecting the fallback).
     // It is now the ONLY theme installed here: the desktop's own routes were migrated off their Material 2
     // components, so the palette that used to wrap this is gone rather than kept for their sake.
-    io.payanam.core.ui.theme.PayanamTheme(themeMode = preferences.themeMode, fontFamily = preferences.fontFamily) {
+    io.payanam.core.ui.theme.PayanamTheme(
+        themeMode = preferences.themeMode,
+        fontFamily = preferences.fontFamily,
+        language = language,
+    ) {
         CompositionLocalProvider(
             // The shared screens read their copy from this ambient table - they replaced their
             // stringResource(...) calls with lookups against it. Android installs it once inside

@@ -11,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import io.payanam.core.ui.preferences.FontFamilyOption
+import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.preferences.ThemeModeOption
 import io.payanam.shared.logging.AppLogger
 
@@ -63,6 +64,14 @@ fun PayanamTheme(
     darkTheme: Boolean,
     dynamicColor: Boolean = true,
     typography: Typography = MaterialTheme.typography,
+    /**
+     * The language the surface is about to render, when the caller knows it.
+     *
+     * Tamil needs its own family - `tamilFontFamily()` - and applying it here is what makes that true for
+     * every screen instead of only for the ones that remembered to override it. A caller that has not
+     * resolved a language yet passes null and keeps the family it chose through [typography].
+     */
+    language: UiLanguage? = null,
     content: @Composable () -> Unit,
 ) {
     val platformScheme = if (dynamicColor) platformDynamicColorScheme(darkTheme) else null
@@ -91,8 +100,37 @@ fun PayanamTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = typography,
+        typography = languageTypography(typography, language),
         content = content,
+    )
+}
+
+/**
+ * The type scale for [language]: the caller's scale, with Tamil's family on every style.
+ *
+ * A Typography carries a family per style, so a language-wide family means copying each one. Done here
+ * rather than per screen because a font is a property of the script, not of one screen's layout - and
+ * because a screen that forgets the rule is a screen whose Tamil falls back to a Latin family.
+ */
+private fun languageTypography(base: Typography, language: UiLanguage?): Typography {
+    if (language != UiLanguage.TAMIL) return base
+    val family = tamilFontFamily()
+    return Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = family),
+        displayMedium = base.displayMedium.copy(fontFamily = family),
+        displaySmall = base.displaySmall.copy(fontFamily = family),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family),
+        headlineSmall = base.headlineSmall.copy(fontFamily = family),
+        titleLarge = base.titleLarge.copy(fontFamily = family),
+        titleMedium = base.titleMedium.copy(fontFamily = family),
+        titleSmall = base.titleSmall.copy(fontFamily = family),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family),
+        bodySmall = base.bodySmall.copy(fontFamily = family),
+        labelLarge = base.labelLarge.copy(fontFamily = family),
+        labelMedium = base.labelMedium.copy(fontFamily = family),
+        labelSmall = base.labelSmall.copy(fontFamily = family),
     )
 }
 
@@ -120,6 +158,7 @@ fun PayanamTheme(
     fontFamily: FontFamilyOption = FontFamilyOption.SANS_SERIF,
     dynamicColor: Boolean = true,
     systemInDarkTheme: Boolean = isSystemInDarkTheme(),
+    language: UiLanguage? = null,
     content: @Composable () -> Unit,
 ) {
     val darkTheme =
@@ -132,6 +171,7 @@ fun PayanamTheme(
         darkTheme = darkTheme,
         dynamicColor = dynamicColor,
         typography = buildTypography(fontFamily),
+        language = language,
         content = content,
     )
 }
