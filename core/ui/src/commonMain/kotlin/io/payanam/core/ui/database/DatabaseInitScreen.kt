@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
@@ -61,6 +62,8 @@ import io.payanam.core.ui.components.ImportDatabaseFileButton
 import io.payanam.core.ui.components.PayanamAlertDialog
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.onboarding.OnboardingIntroScreen
+import io.payanam.core.ui.platform.GateBackHandler
+import io.payanam.core.ui.platform.hasSystemBackNavigation
 import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.formatArgs
@@ -197,6 +200,18 @@ fun DatabaseInitScreen(
             // Folds the passphrase pause in too: the import is staged there, so a tap must not start a
             // second one over the only pre-import restore copy.
             val importInFlight = uiState.isImporting || uiState.awaitingImportPassphrase
+            // Leaving the create form is one action with two ways in: the system's back where it exists,
+            // and the gate's own control where it does not. Both reset the same five pieces of state, so
+            // the reset lives here once instead of in a button and in a handler.
+            val cancelPassphraseForm: () -> Unit = {
+                logger.i("DatabaseInitScreen", "Create DB passphrase form cancelled")
+                showCreatePassphraseForm = false
+                createPassphrase = ""
+                createPassphraseConfirm = ""
+                createPassphraseError = null
+                showCreatePassphrase = false
+                showCreatePassphraseConfirm = false
+            }
 
             when {
                 uiState.awaitingDimensionSetup -> {
@@ -330,6 +345,27 @@ fun DatabaseInitScreen(
                 }
 
                 showCreatePassphraseForm -> {
+                    if (hasSystemBackNavigation()) {
+                        // No in-screen control on Android: the system already has one, and a gate that drew
+                        // its own duplicated it. What the removed button DID still has to happen, so the
+                        // system's back is wired to the same cancel.
+                        GateBackHandler(enabled = !uiState.isCreating, onBack = cancelPassphraseForm)
+                    } else {
+                        // The desktop has no system back, so the gate carries it - above the title, at the
+                        // edge where a window's back belongs, and quiet because leaving is not the action
+                        // this screen is asking for.
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = cancelPassphraseForm, enabled = !uiState.isCreating) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(strings.locBack)
+                            }
+                        }
+                    }
                     Text(
                         text = strings.dbPassphraseSetupTitle,
                         style = MaterialTheme.typography.headlineSmall,
@@ -391,6 +427,11 @@ fun DatabaseInitScreen(
                         },
                         singleLine = true,
                         enabled = !uiState.isCreating,
+                        // The rule, where the rule is broken. A greyed submit with no reason is a dead end;
+                        // supporting text is also what a screen reader announces with the field, so the
+                        // reason is not only visual. Always present, so satisfying the rule does not move
+                        // the button under the user's finger.
+                        supportingText = { Text(strings.dbPassphraseRuleHint) },
                     )
 
                     createPassphraseError?.let { err ->
@@ -418,7 +459,12 @@ fun DatabaseInitScreen(
                             .fillMaxWidth()
                             .height(56.dp)
                             .testTag(TestTags.DatabaseInit.PASSPHRASE_SUBMIT_BUTTON),
-                        enabled = createPassphrase.isNotBlank() && createPassphraseConfirm.isNotBlank() && !uiState.isCreating,
+                        // Offered only when it would succeed. "Both fields are not empty" let a user submit
+                        // one character and learn the rule from an error after the fact.
+                        enabled =
+                            validatePassphrase(createPassphrase).isValid &&
+                                createPassphrase == createPassphraseConfirm &&
+                                !uiState.isCreating,
                     ) {
                         if (uiState.isCreating) {
                             CircularProgressIndicator(
@@ -428,24 +474,6 @@ fun DatabaseInitScreen(
                         } else {
                             Text(strings.dbPassphraseSetupAction)
                         }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            logger.i("DatabaseInitScreen", "Create DB passphrase form cancelled")
-                            showCreatePassphraseForm = false
-                            createPassphrase = ""
-                            createPassphraseConfirm = ""
-                            createPassphraseError = null
-                            showCreatePassphrase = false
-                            showCreatePassphraseConfirm = false
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        enabled = !uiState.isCreating,
-                    ) {
-                        Text(strings.locBack)
                     }
                 }
 

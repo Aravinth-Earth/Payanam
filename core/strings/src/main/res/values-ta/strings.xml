@@ -43,7 +43,7 @@
     <string name="db_passphrase_error_migration_incompatible">ஏற்கனவே உள்ள உள்ளூர் தரவுத்தளம் வேறு விசையால் குறியாக்கம் செய்யப்பட்டிருக்கலாம். இந்த சாதனத்தில் புதிய தொடக்கத்திற்காக மீட்டமைப்பை பயன்படுத்தவும்.</string>
     <string name="db_passphrase_error_persist_failed">பாதுகாப்பான சேமிப்பில் கடவுச்சொல்லை சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
     <string name="db_passphrase_input_label">கடவுச்சொல்</string>
-    <string name="db_passphrase_no_recovery_warning">முக்கியம்: இந்த கடவுச்சொல்லை மறந்தால், குறியாக்கப்பட்ட தரவை மீட்டெடுக்க முடியாது.</string>
+    <string name="db_passphrase_no_recovery_warning">மறந்தால் தரவை மீட்க முடியாது.</string>
     <string name="db_passphrase_setup_action">கடவுச்சொல் அமைத்து தொடரவும்</string>
     <string name="db_passphrase_setup_desc">சாதனத்தில் உள்ள உங்கள் உள்ளூர் தரவை குறியாக்கம் செய்ய பயன்பாட்டு கடவுச்சொல்லை அமைக்கவும்.</string>
     <string name="db_passphrase_setup_encryption_default">இந்த பயன்பாட்டில் குறியாக்கப்பட்ட தரவுத்தளம் இப்போது இயல்புநிலையாகும்.</string>
@@ -52,6 +52,7 @@
     <string name="db_passphrase_setup_reset_message">இது இந்த சாதனத்தில் உள்ள தரவை அகற்றி, புதிய குறியாக்க தரவுத்தள அமைப்புடன் தொடர அனுமதிக்கும்.</string>
     <string name="db_passphrase_setup_reset_title">உள்ளூர் தரவுத்தளத்தை மீட்டமைக்கவா?</string>
     <string name="db_passphrase_setup_saving">சேமிக்கிறது...</string>
+    <string name="db_passphrase_rule_hint">12+ எழுத்துகள், ஒரு எண், ஒரு குறியீடு.</string>
     <string name="db_passphrase_setup_title">தரவுத்தளப் பாதுகாப்பு</string>
     <string name="db_passphrase_storage_mode_encrypted">குறியாக்கப்பட்டது</string>
     <string name="db_passphrase_storage_mode_label">சேமிப்பு முறை</string>

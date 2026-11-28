@@ -43,7 +43,7 @@
     <string name="db_passphrase_error_migration_incompatible">Existing local database appears to be encrypted with a different key. Use reset to start fresh on this device.</string>
     <string name="db_passphrase_error_persist_failed">Could not save passphrase in secure storage. Please try again.</string>
     <string name="db_passphrase_input_label">Passphrase</string>
-    <string name="db_passphrase_no_recovery_warning">Important: if you forget this passphrase, your encrypted data cannot be recovered.</string>
+    <string name="db_passphrase_no_recovery_warning">If you forget it, the data cannot be recovered.</string>
     <string name="db_passphrase_setup_action">Set passphrase and continue</string>
     <string name="db_passphrase_setup_desc">Set an app passphrase to encrypt all local data at rest.</string>
     <string name="db_passphrase_setup_encryption_default">Encrypted database is now the default for this app.</string>
@@ -52,6 +52,7 @@
     <string name="db_passphrase_setup_reset_message">This removes existing local data on this device and lets you continue with a fresh encrypted database setup.</string>
     <string name="db_passphrase_setup_reset_title">Reset local database?</string>
     <string name="db_passphrase_setup_saving">Saving...</string>
+    <string name="db_passphrase_rule_hint">12+ characters, a number and a symbol.</string>
     <string name="db_passphrase_setup_title">Secure your database</string>
     <string name="db_passphrase_storage_mode_encrypted">Encrypted</string>
     <string name="db_passphrase_storage_mode_label">Storage mode</string>
