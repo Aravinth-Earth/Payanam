@@ -164,20 +164,29 @@ fun OnboardingIntroScreen(
                             Icon(Icons.Default.ArrowForward, contentDescription = null)
                         }
                     }
-                    AnimatedVisibility(
-                        visible = !isLastPage,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
+                    // The row keeps its height whether or not skip is in it. AnimatedVisibility alone
+                    // removes the box on the last slide, the actions column shrinks by that height, and
+                    // because the column sits under a weight(1f) pager everything above it - button, dots,
+                    // icon and message - slides down. Reserving the height is what makes the last slide a
+                    // button that says "start" rather than a screen that jumped.
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(SKIP_ROW_HEIGHT_DP.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        TextButton(
-                            onClick = onFinished,
-                            modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
-                        ) {
-                            Text(
-                                text = strings.onboardingActionSkip,
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        if (!isLastPage) {
+                            TextButton(
+                                onClick = onFinished,
+                                modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
+                            ) {
+                                Text(
+                                    text = strings.onboardingActionSkip,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -244,6 +253,9 @@ private const val SLIDE_ICON_SIZE_DP = 104
 
 /** Two lines of a 22sp message, reserved so the language cannot move the controls. */
 private const val SLIDE_MESSAGE_HEIGHT_DP = 68
+
+/** The height the skip row always occupies, so hiding skip cannot move anything above it. */
+private const val SKIP_ROW_HEIGHT_DP = 48
 
 /**
  * The message style per language.
