@@ -82,6 +82,7 @@ fun OnboardingIntroScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -157,26 +158,31 @@ fun OnboardingIntroScreen(
                     }
                 }
 
-                // Skip Button
-                AnimatedVisibility(
-                    visible = !isLastPage,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    TextButton(
-                        onClick = onFinished,
-                        modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
-                    ) {
-                        Text(
-                            text = strings.onboardingActionSkip,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
                 if (isLastPage) {
-                    Spacer(modifier = Modifier.height(48.dp)) // Spacer to keep button height consistent
+                    Spacer(modifier = Modifier.height(48.dp)) // keeps the button where the tour left it
                 }
             }
+        }
+
+        // Leaving the tour is a secondary action, so it sits in the top corner rather than as a second
+        // block under the primary button: the bottom of the slide is one decision, and this is the way out.
+        AnimatedVisibility(
+            visible = pagerState.currentPage < pages.size - 1,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 8.dp),
+        ) {
+            TextButton(
+                onClick = onFinished,
+                modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
+            ) {
+                Text(
+                    text = strings.onboardingActionSkip,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         }
     }
 }
