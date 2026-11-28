@@ -82,8 +82,9 @@
     <string name="settings_about_description">உள்ளூர்-முதன்மை பணிநிர்வாகம் மற்றும் தனியுரிமை. உங்கள் தரவு அனைத்தும் உங்கள் சாதனத்திலேயே இருக்கும்; செயலி முழுமையாக இணையமின்றியும் வேலை செய்யும்.</string>
     <string name="settings_about_tagline">உங்கள் முன்னேற்றம், உங்கள் தனியுரிமை</string>
     <string name="settings_action_cancel">ரத்துசெய்</string>
-    <string name="settings_action_export_all_logs">அனைத்துப் பதிவுகளையும் ஏற்றுமதி</string>
-    <string name="settings_action_export_latest_log">தற்போதைய அமர்வுப் பதிவை ஏற்றுமதி</string>
+    <string name="settings_action_export_all_logs">அனைத்துப் பதிவுகள்</string>
+    <string name="settings_action_export_logs">பதிவுகளை ஏற்றுமதி</string>
+    <string name="settings_action_export_latest_log">தற்போதைய அமர்வு</string>
     <string name="settings_database_size_value">%1$d KB</string>
     <string name="settings_option_backup_12_hours">ஒவ்வொரு 12 மணி நேரத்துக்கும் காப்புப்பிரதி</string>
     <string name="settings_option_backup_15_min">ஒவ்வொரு 15 நிமிடத்துக்கும் காப்புப்பிரதி</string>

@@ -6,7 +6,10 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import io.payanam.core.ui.components.LogExportAction
+import io.payanam.core.ui.components.LogExportSheet
 import io.payanam.core.ui.database.DatabaseInitScreen
 import io.payanam.core.ui.text.UiLanguage
 import androidx.compose.foundation.layout.Column
@@ -60,7 +63,7 @@ class DatabaseInitGatePreviewTest {
         val out = File(System.getenv("PAYANAM_RENDER_OUT") ?: "/tmp/payanam-gates").apply { mkdirs() }
         // The third gate takes no ViewModel at all: it is the shared dimension section, so the same
         // preview renders it with the same slot the screen passes it.
-        val states = listOf("choose", "passphrase", "dimensions")
+        val states = listOf("choose", "passphrase", "dimensions", "export-sheet")
         for (dark in listOf(false, true)) {
             for (language in listOf(UiLanguage.ENGLISH, UiLanguage.TAMIL)) {
                 for (state in states) {
@@ -68,8 +71,10 @@ class DatabaseInitGatePreviewTest {
                         setContent {
                             val screenStrings = UiStrings.of(language)
                             CompositionLocalProvider(LocalUiStrings provides screenStrings) {
-                            PayanamTheme(darkTheme = dark, dynamicColor = false) {
-                                if (state == "dimensions") {
+                            PayanamTheme(darkTheme = dark, dynamicColor = false, language = language) {
+                                if (state == "export-sheet") {
+                                    PreviewExportSheet()
+                                } else if (state == "dimensions") {
                                     PreviewDimensionGate(screenStrings)
                                 } else {
                                     DatabaseInitScreen(
@@ -86,7 +91,16 @@ class DatabaseInitGatePreviewTest {
                             }
                         }
                         waitForIdle()
-                        val bitmap = onRoot().captureToImage()
+                        // The choices render INSIDE a dialog, which the desktop opens as its own window:
+                        // capture the tagged container rather than the root, so the frame is the thing a
+                        // person sees after tapping the trigger.
+                        val bitmap =
+                            if (state == "export-sheet") {
+                                onNodeWithTag(io.payanam.core.ui.components.TestTags.LogExport.SHEET)
+                                    .captureToImage()
+                            } else {
+                                onRoot().captureToImage()
+                            }
                         val bytes =
                             Image.makeFromBitmap(bitmap.asSkiaBitmap()).encodeToData()
                                 ?.bytes ?: error("encodeToData returned null")
@@ -108,17 +122,13 @@ class DatabaseInitGatePreviewTest {
  */
 @Composable
 private fun PreviewLogExportSlot(strings: UiStrings) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) {
-            Text(strings.settingsActionExportLatestLog)
-        }
-        OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) {
-            Text(strings.settingsActionExportAllLogs)
-        }
-    }
+    LogExportAction(onExportLatest = {}, onExportAll = {})
+}
+
+/** The desktop container, opened: the dialog the trigger shows. */
+@Composable
+private fun PreviewExportSheet() {
+    LogExportSheet(onDismiss = {}, onExportLatest = {}, onExportAll = {})
 }
 
 /**

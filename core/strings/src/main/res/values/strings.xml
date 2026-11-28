@@ -82,8 +82,9 @@
     <string name="settings_about_description">Local-first task management with privacy. All data of yours stays on your device, and the app works fully offline.</string>
     <string name="settings_about_tagline">Your Progress, Your Privacy</string>
     <string name="settings_action_cancel">Cancel</string>
-    <string name="settings_action_export_all_logs">Export All Logs</string>
-    <string name="settings_action_export_latest_log">Export Current Session Log</string>
+    <string name="settings_action_export_all_logs">All logs</string>
+    <string name="settings_action_export_logs">Export logs</string>
+    <string name="settings_action_export_latest_log">Current session</string>
     <string name="settings_database_size_value">%1$d KB</string>
     <string name="settings_option_backup_12_hours">Backup every 12 hours</string>
     <string name="settings_option_backup_15_min">Backup every 15 min</string>
