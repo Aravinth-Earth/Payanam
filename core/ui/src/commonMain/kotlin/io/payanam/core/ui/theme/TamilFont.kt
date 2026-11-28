@@ -15,4 +15,5 @@ import androidx.compose.ui.text.font.FontFamily
  * The licence text ships beside the file on both platforms, because OFL requires the notice to travel
  * with the font.
  */
+// no-test: platform binding; OnboardingSlidesRenderTest renders Tamil with it.
 expect fun tamilFontFamily(): FontFamily
