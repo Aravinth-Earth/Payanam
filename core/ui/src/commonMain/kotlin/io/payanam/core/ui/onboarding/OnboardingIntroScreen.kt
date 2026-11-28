@@ -82,7 +82,6 @@ fun OnboardingIntroScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -129,60 +128,60 @@ fun OnboardingIntroScreen(
                     }
                 }
 
-                // Action Button
+                // One row holds both ways out, so every control on the slide is in the same place: the
+                // way forward is the wide filled button, and leaving is the quiet one beside it. On the last
+                // slide the quiet one goes and the button simply fills the row - the row's height, and so the
+                // button's vertical position, is identical on all three.
                 val isLastPage = pagerState.currentPage == pages.size - 1
-                Button(
-                    onClick = {
-                        if (isLastPage) {
-                            onFinished()
-                        } else {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        }
-                    },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .testTag(TestTags.Onboarding.PRIMARY_BUTTON),
-                    shape = MaterialTheme.shapes.large,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = if (isLastPage) strings.onboardingActionStart else strings.onboardingActionNext,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    if (!isLastPage) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(Icons.Default.ArrowForward, contentDescription = null)
+                    AnimatedVisibility(
+                        visible = !isLastPage,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        TextButton(
+                            onClick = onFinished,
+                            modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
+                        ) {
+                            Text(
+                                text = strings.onboardingActionSkip,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            if (isLastPage) {
+                                onFinished()
+                            } else {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                }
+                            }
+                        },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .testTag(TestTags.Onboarding.PRIMARY_BUTTON),
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Text(
+                            text = if (isLastPage) strings.onboardingActionStart else strings.onboardingActionNext,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        if (!isLastPage) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.Default.ArrowForward, contentDescription = null)
+                        }
                     }
                 }
-
-                if (isLastPage) {
-                    Spacer(modifier = Modifier.height(48.dp)) // keeps the button where the tour left it
-                }
             }
-        }
-
-        // Leaving the tour is a secondary action, so it sits in the top corner rather than as a second
-        // block under the primary button: the bottom of the slide is one decision, and this is the way out.
-        AnimatedVisibility(
-            visible = pagerState.currentPage < pages.size - 1,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 8.dp),
-        ) {
-            TextButton(
-                onClick = onFinished,
-                modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
-            ) {
-                Text(
-                    text = strings.onboardingActionSkip,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
         }
     }
 }
