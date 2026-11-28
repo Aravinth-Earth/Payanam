@@ -187,14 +187,9 @@ fun DatabaseInitScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                imageVector = Icons.Default.Storage,
-                contentDescription = strings.settingsDatabaseTitle,
-                modifier = Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-
+            // No decorative mark above the gate. The screen already says what it is, and on the tour this
+            // icon sat above the slide's own icon - two marks competing on a screen whose whole content is
+            // one idea.
             // Folds the passphrase pause in too: the import is staged there, so a tap must not start a
             // second one over the only pre-import restore copy.
             val importInFlight = uiState.isImporting || uiState.awaitingImportPassphrase
