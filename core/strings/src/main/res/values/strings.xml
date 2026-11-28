@@ -272,7 +272,7 @@
     <string name="loc_continue_with_existing_database">Continue with Existing Database</string>
     <string name="loc_control_level">Control Level</string>
     <string name="loc_control_levels">Control Levels</string>
-    <string name="loc_create_new_empty_database">Create New Empty Database</string>
+    <string name="loc_create_new_empty_database">Create database</string>
     <string name="loc_create_recurring_task_for_habits">Create Recurring Task For Habits</string>
     <string name="loc_created">Created</string>
     <string name="loc_created_newest">Created Newest</string>
@@ -410,7 +410,7 @@
     <string name="loc_impact">Impact</string>
     <string name="loc_impact_high_to_low">Impact High To Low</string>
     <string name="loc_impact_levels">Impact Levels</string>
-    <string name="loc_import_database_file">Import Database File (.db)</string>
+    <string name="loc_import_database_file">Import data (.db)</string>
     <string name="loc_import_or_create_new_database">Import Or Create New Database</string>
     <string name="loc_independent_of_due_date_leave_empty_to_skip">Independent of due date. Leave empty to skip.</string>
     <string name="loc_intentional_rest">Intentional Rest</string>

@@ -272,7 +272,7 @@
     <string name="loc_continue_with_existing_database">தற்போதுள்ள தரவுத்தளத்துடன் தொடரவும்</string>
     <string name="loc_control_level">கட்டுப்பாட்டு நிலை</string>
     <string name="loc_control_levels">கட்டுப்பாட்டு நிலைகள்</string>
-    <string name="loc_create_new_empty_database">புதிய வெற்று தரவுத்தளத்தை உருவாக்கு</string>
+    <string name="loc_create_new_empty_database">தரவுத்தளம் உருவாக்கு</string>
     <string name="loc_create_recurring_task_for_habits">பழக்கங்களுக்கான மீளும் பணியை உருவாக்கு</string>
     <string name="loc_created">உருவாக்கப்பட்டது</string>
     <string name="loc_created_newest">உருவாக்கம்: புதியது முதல்</string>
@@ -410,7 +410,7 @@
     <string name="loc_impact">தாக்கம்</string>
     <string name="loc_impact_high_to_low">தாக்கம் அதிகம் முதல் குறைவு</string>
     <string name="loc_impact_levels">தாக்க நிலைகள்</string>
-    <string name="loc_import_database_file">தரவுத்தளக் கோப்பை (.db) இறக்குமதி செய்</string>
+    <string name="loc_import_database_file">தரவு இறக்குமதி (.db)</string>
     <string name="loc_import_or_create_new_database">புதிய தரவுத்தளத்தை இறக்குமதி செய் அல்லது உருவாக்கு</string>
     <string name="loc_independent_of_due_date_leave_empty_to_skip">நிலுவைத் தேதியிலிருந்து சாராதது. தவிர்க்கக் காலியாக விடவும்.</string>
     <string name="loc_intentional_rest">வேண்டுமென்றே ஓய்வு</string>

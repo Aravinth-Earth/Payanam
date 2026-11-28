@@ -64,6 +64,9 @@ class DatabaseInitGatePreviewTest {
         // The third gate takes no ViewModel at all: it is the shared dimension section, so the same
         // preview renders it with the same slot the screen passes it.
         val states = listOf("choose", "passphrase", "dimensions", "export-sheet")
+        // Which row the chooser's primary button sits on, per theme, in English. Tamil must land on the
+        // same one: a gate whose controls move when the language changes is a different screen per user.
+        val createButtonTops = mutableMapOf<Boolean, Float>()
         for (dark in listOf(false, true)) {
             for (language in listOf(UiLanguage.ENGLISH, UiLanguage.TAMIL)) {
                 for (state in states) {
@@ -91,6 +94,21 @@ class DatabaseInitGatePreviewTest {
                             }
                         }
                         waitForIdle()
+                        if (state == "choose") {
+                            val top =
+                                onNodeWithTag(
+                                    io.payanam.core.ui.components.TestTags.DatabaseInit
+                                        .CREATE_DATABASE_BUTTON,
+                                ).fetchSemanticsNode().boundsInRoot.top
+                            if (language == UiLanguage.ENGLISH) {
+                                createButtonTops[dark] = top
+                            } else {
+                                val english = createButtonTops.getValue(dark)
+                                check(kotlin.math.abs(english - top) < 1f) {
+                                    "the create button moved between languages: english=$english tamil=$top"
+                                }
+                            }
+                        }
                         // The choices render INSIDE a dialog, which the desktop opens as its own window:
                         // capture the tagged container rather than the root, so the frame is the thing a
                         // person sees after tapping the trigger.

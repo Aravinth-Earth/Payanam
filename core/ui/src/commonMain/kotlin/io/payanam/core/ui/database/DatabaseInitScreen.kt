@@ -3,12 +3,14 @@
 package io.payanam.core.ui.database
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -674,18 +677,31 @@ fun DatabaseInitScreen(
                             },
                         )
                     } else {
-                        Text(
-                            text = strings.locWelcomeToPayanam,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = strings.locNoDatabaseFoundChooseStart,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
+                        // The subtitle that used to sit here repeated the screen: "no database found" is
+                        // what a chooser between creating and importing already means, and the two buttons
+                        // are the whole answer to it.
+                        //
+                        // The title keeps a two-line slot in every language. Tamil wraps it, English does
+                        // not, and without the slot the extra line pushed both buttons down - the same
+                        // screen in a different language is not a different layout. The slot is measured
+                        // from the style's own line height, so a larger font setting grows it with the text
+                        // instead of clipping it, and the text is centred inside it so neither language
+                        // floats at the top of a box the other one fills.
+                        val titleLineHeight =
+                            with(LocalDensity.current) {
+                                MaterialTheme.typography.headlineMedium.lineHeight.toDp()
+                            }
+                        Box(
+                            modifier = Modifier.heightIn(min = titleLineHeight * 2),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = strings.locWelcomeToPayanam,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         Spacer(modifier = Modifier.height(32.dp))
                         Button(
                             onClick = {
