@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.UiStrings
@@ -128,32 +129,15 @@ fun OnboardingIntroScreen(
                     }
                 }
 
-                // One row holds both ways out, so every control on the slide is in the same place: the
-                // way forward is the wide filled button, and leaving is the quiet one beside it. On the last
-                // slide the quiet one goes and the button simply fills the row - the row's height, and so the
-                // button's vertical position, is identical on all three.
+                // The primary button owns the full width on every slide, and the quiet way out sits on the
+                // line below it. Side by side, the two actions traded width: the button was narrower wherever
+                // skip was present and full width on the last slide, which read as the button changing size
+                // rather than as a second action appearing.
                 val isLastPage = pagerState.currentPage == pages.size - 1
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AnimatedVisibility(
-                        visible = !isLastPage,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        TextButton(
-                            onClick = onFinished,
-                            modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
-                        ) {
-                            Text(
-                                text = strings.onboardingActionSkip,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
                     Button(
                         onClick = {
                             if (isLastPage) {
@@ -166,18 +150,34 @@ fun OnboardingIntroScreen(
                         },
                         modifier =
                             Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
                                 .height(56.dp)
                                 .testTag(TestTags.Onboarding.PRIMARY_BUTTON),
                         shape = MaterialTheme.shapes.large,
                     ) {
                         Text(
                             text = if (isLastPage) strings.onboardingActionStart else strings.onboardingActionNext,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                         )
                         if (!isLastPage) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(Icons.Default.ArrowForward, contentDescription = null)
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = !isLastPage,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        TextButton(
+                            onClick = onFinished,
+                            modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
+                        ) {
+                            Text(
+                                text = strings.onboardingActionSkip,
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -210,7 +210,10 @@ private fun OnboardingSlideContent(
                 .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(modifier = Modifier.height(SLIDE_ICON_TOP_DP.dp))
+        // Icon and message travel as ONE group, centred between the top of the slide and the controls.
+        // Splitting them (icon pinned high, message pinned low) reads as two sparse bands rather than one
+        // idea, and on a screen whose whole content is these two things that is space spent on nothing.
+        Spacer(modifier = Modifier.weight(1f))
         Surface(
             modifier = Modifier.size(SLIDE_ICON_SIZE_DP.dp),
             shape = CircleShape,
@@ -220,15 +223,12 @@ private fun OnboardingSlideContent(
                 Icon(
                     imageVector = page.icon,
                     contentDescription = null,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
-        // The message sits between the icon and the actions rather than under the icon: the slide reads
-        // icon -> idea -> controls, and the two weights keep that middle band optically centred without
-        // letting either language move it.
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(32.dp))
         Text(
             text = page.title,
             style = messageStyle,
@@ -240,22 +240,23 @@ private fun OnboardingSlideContent(
     }
 }
 
-private const val SLIDE_ICON_TOP_DP = 96
-private const val SLIDE_ICON_SIZE_DP = 120
+private const val SLIDE_ICON_SIZE_DP = 104
 
-/** Two lines of a 16sp message with a 1.6 line height, reserved so the language cannot move the buttons. */
-private const val SLIDE_MESSAGE_HEIGHT_DP = 52
+/** Two lines of a 22sp message, reserved so the language cannot move the controls. */
+private const val SLIDE_MESSAGE_HEIGHT_DP = 68
 
 /**
  * The message style per language.
  *
- * Body size, not a headline: the slide states one thing and stops. Tamil gets a taller line box because its
- * ascenders and descenders reach further, and a slightly narrower size because the script sets wider per
- * word - about eight percent, which is a nudge rather than a different type role.
+ * Title size because the line is the whole slide. Tamil takes a taller line box - its ascenders and
+ * descenders reach further - and a slightly narrower size because the script sets wider per word, about
+ * six percent: a nudge, not a different type role.
  */
 @Composable
 private fun onboardingMessageStyle(language: UiLanguage): TextStyle {
-    val base = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal)
+    // Title size, not body: with the explaining paragraph gone this line IS the screen, and 16sp left it
+    // twice as small as the icon above it - the picture read as the content and the sentence as a caption.
+    val base = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
     if (language != UiLanguage.TAMIL) return base
     return base.copy(
         fontFamily = tamilFontFamily(),
