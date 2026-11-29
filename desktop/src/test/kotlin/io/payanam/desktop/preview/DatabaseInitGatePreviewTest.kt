@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import io.payanam.core.ui.components.LogExportAction
 import io.payanam.core.ui.components.LogExportSheet
@@ -69,6 +70,8 @@ class DatabaseInitGatePreviewTest {
             listOf(
                 "choose",
                 "passphrase",
+                "passphrase-short",
+                "passphrase-mismatch",
                 "dimensions",
                                 "dimensions-edit",
                 "dimensions-add",
@@ -77,6 +80,9 @@ class DatabaseInitGatePreviewTest {
         // Which row the chooser's primary button sits on, per theme, in English. Tamil must land on the
         // same one: a gate whose controls move when the language changes is a different screen per user.
         val createButtonTops = mutableMapOf<Boolean, Float>()
+        // The passphrase submit must sit on the same row while the person types: the rule row, the
+        // status line and the error outline all change around it, and none of them may move it.
+        val passphraseButtonTops = mutableMapOf<String, Float>()
         for (dark in listOf(false, true)) {
             for (language in listOf(UiLanguage.ENGLISH, UiLanguage.TAMIL)) {
                 for (state in states) {
@@ -96,7 +102,7 @@ class DatabaseInitGatePreviewTest {
                                         onImportFileSelected = {},
                                         language = language,
                                         onboardingIntroAlreadyCompleted = true,
-                                        beginAtDatabaseCreation = state == "passphrase",
+                                        beginAtDatabaseCreation = state.startsWith("passphrase"),
                                         debugLogExport = { PreviewLogExportSlot(screenStrings) },
                                     )
                                 }
@@ -106,6 +112,33 @@ class DatabaseInitGatePreviewTest {
                         waitForIdle()
                         // The custom modes are reached the way a person reaches them - a tap - so the frames
                         // show the screen's own state, not a parameter invented for the preview.
+                        if (state.startsWith("passphrase")) {
+                            val top =
+                                onNodeWithTag(
+                                    io.payanam.core.ui.components.TestTags.DatabaseInit
+                                        .PASSPHRASE_SUBMIT_BUTTON,
+                                ).fetchSemanticsNode().boundsInRoot.top
+                            val key = "" + dark + "-" + language.name
+                            val first = passphraseButtonTops.getOrPut(key) { top }
+                            check(kotlin.math.abs(first - top) < 1f) {
+                                "the passphrase submit moved in " + state + ": " + first + " vs " + top
+                            }
+                        }
+                        if (state == "passphrase-short") {
+                            onNodeWithTag(
+                                io.payanam.core.ui.components.TestTags.DatabaseInit.PASSPHRASE_FIELD,
+                            ).performTextInput("abc")
+                            waitForIdle()
+                        }
+                        if (state == "passphrase-mismatch") {
+                            onNodeWithTag(
+                                io.payanam.core.ui.components.TestTags.DatabaseInit.PASSPHRASE_FIELD,
+                            ).performTextInput("E2ETestPass!2026")
+                            onNodeWithTag(
+                                io.payanam.core.ui.components.TestTags.DatabaseInit.PASSPHRASE_CONFIRM_FIELD,
+                            ).performTextInput("E2ETestPass!2025")
+                            waitForIdle()
+                        }
                         if (state == "dimensions-edit" || state == "dimensions-add") {
                             onNodeWithText(UiStrings.of(language).dbInitDimensionSetupModeEdit)
                                 .performClick()

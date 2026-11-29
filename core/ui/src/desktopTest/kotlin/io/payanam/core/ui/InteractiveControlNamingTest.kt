@@ -469,6 +469,9 @@ class InteractiveControlNamingTest {
                 // Six now: the fifth was the passphrase form's own Back button, and the sixth is the arrow of
                 // the desktop-only back control that replaced it. Both sit inside a text button whose
                 // Text merges up, so the arrow is decorative on both platforms that draw it.
+                // The passphrase rule chips: a check glyph that appears only once a rule is met, beside the
+                // chip's own short label, which merges into the row's description.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#PassphraseRuleRow" to 1,
                 "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#DatabaseInitScreen" to 6,
                 "kotlin/io/payanam/core/ui/database/DatabasePassphraseUnlockScreen.kt#DatabasePassphraseUnlockScreen" to 1,
                 "kotlin/io/payanam/core/ui/day/DayScreen.kt#DateNavigationBar" to 1,

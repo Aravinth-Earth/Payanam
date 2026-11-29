@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -403,6 +404,10 @@ fun DatabaseInitScreen(
                         singleLine = true,
                         enabled = !uiState.isCreating,
                     )
+                    // The rules of THIS field, under THIS field, each one turning done as it is met. One
+                    // combined sentence could only ever say the first thing still wrong; five items say
+                    // what the password is made of, and a tick says which parts are already there.
+                    PassphraseRuleRow(passphrase = createPassphrase)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = createPassphraseConfirm,
@@ -427,15 +432,45 @@ fun DatabaseInitScreen(
                         },
                         singleLine = true,
                         enabled = !uiState.isCreating,
-                        // The rule, where the rule is broken. A greyed submit with no reason is a dead end;
-                        // supporting text is also what a screen reader announces with the field, so the
-                        // reason is not only visual. Always present, so satisfying the rule does not move
-                        // the button under the user's finger.
-                        supportingText = { Text(strings.dbPassphraseRuleHint) },
+                        isError = createPassphraseConfirm.isNotEmpty() && createPassphraseConfirm != createPassphrase,
+                        // This field has one job - confirm the first one - so it gets one line, and only
+                        // once there is something to confirm. The line is reserved so the button below does
+                        // not move when the answer appears.
+                        supportingText = {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(
+                                            min =
+                                                with(LocalDensity.current) {
+                                                    MaterialTheme.typography.bodySmall.lineHeight.toDp()
+                                                },
+                                        ),
+                            ) {
+                                val confirmStatus =
+                                    when {
+                                        createPassphraseConfirm.isEmpty() -> ""
+                                        createPassphraseConfirm != createPassphrase -> passphraseMismatchError
+                                        else -> strings.dbPassphraseMatched
+                                    }
+                                if (confirmStatus.isNotEmpty()) {
+                                    Text(
+                                        text = confirmStatus,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color =
+                                            if (createPassphraseConfirm != createPassphrase) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                    )
+                                }
+                            }
+                        },
                     )
 
                     createPassphraseError?.let { err ->
-                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = err,
                             style = MaterialTheme.typography.bodySmall,
@@ -818,6 +853,84 @@ internal fun LostFirstRunDimensionsNotice(message: String) {
 /** The semantics identity [LostFirstRunDimensionsNotice] publishes. Internal so a test names the same
  * constant instead of retyping the literal, which would pass against a renamed id. */
 internal const val LOST_FIRST_RUN_DIMENSIONS_NOTICE_ID = "First-run life dimensions were not saved"
+
+/**
+ * The four rules and the length, as items that complete one by one.
+ *
+ * A rule that is only read as prose is a rule someone checks after being rejected. A rule that turns into a
+ * tick is a rule being followed. The labels are short because each one is a property of a password, not a
+ * sentence: 12+, A-Z, a-z, 0-9, and a symbol.
+ */
+@Composable
+private fun PassphraseRuleRow(passphrase: String) {
+    val strings = LocalUiStrings.current
+    val rules =
+        listOf(
+            PassphraseRule("12+", strings.dbPassphraseErrorMinLength, passphrase.length >= PASSPHRASE_MIN_LENGTH),
+            PassphraseRule("A-Z", strings.dbPassphraseErrorUppercase, passphrase.any { it.isUpperCase() }),
+            PassphraseRule("a-z", strings.dbPassphraseErrorLowercase, passphrase.any { it.isLowerCase() }),
+            PassphraseRule("0-9", strings.dbPassphraseErrorDigit, passphrase.any { it.isDigit() }),
+            PassphraseRule("!@#", strings.dbPassphraseErrorSymbol, passphrase.any { !it.isLetterOrDigit() }),
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rules.forEach { rule ->
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color =
+                    if (rule.isMet) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = rule.description },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (rule.isMet) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = rule.label,
+                        // A rule chip names a character class - 12+, A-Z, 0-9 - so its label is ASCII, not
+                        // prose. The theme swaps in the Tamil family for Tamil screens, and that family's
+                        // Latin glyphs are smaller at the same size; keeping these four characters on the
+                        // platform's own sans is what makes the row the same weight in both languages.
+                        style =
+                            MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                            ),
+                        color =
+                            if (rule.isMet) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One requirement of a passphrase, and whether the current one meets it. */
+private data class PassphraseRule(
+    val label: String,
+    val description: String,
+    val isMet: Boolean,
+)
 
 /** Validates a candidate passphrase: at least [PASSPHRASE_MIN_LENGTH] characters plus one uppercase,
  * lowercase, digit and symbol, returning the first failing rule as [PassphraseValidation.reasonCode]. Inlined

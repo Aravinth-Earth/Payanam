@@ -53,6 +53,7 @@
     <string name="db_passphrase_setup_reset_title">உள்ளூர் தரவுத்தளத்தை மீட்டமைக்கவா?</string>
     <string name="db_passphrase_setup_saving">சேமிக்கிறது...</string>
     <string name="db_passphrase_rule_hint">12+ எழுத்துகள், ஒரு எண், ஒரு குறியீடு.</string>
+    <string name="db_passphrase_matched">கடவுச்சொல்லுக்கும் உறுதிப்பின் கடவுச்சொல்லுக்கும் பொருந்துகின்றன</string>
     <string name="db_passphrase_setup_title">தரவுத்தளப் பாதுகாப்பு</string>
     <string name="db_passphrase_storage_mode_encrypted">குறியாக்கப்பட்டது</string>
     <string name="db_passphrase_storage_mode_label">சேமிப்பு முறை</string>

@@ -53,6 +53,7 @@
     <string name="db_passphrase_setup_reset_title">Reset local database?</string>
     <string name="db_passphrase_setup_saving">Saving...</string>
     <string name="db_passphrase_rule_hint">12+ characters, a number and a symbol.</string>
+    <string name="db_passphrase_matched">Passwords match</string>
     <string name="db_passphrase_setup_title">Secure your database</string>
     <string name="db_passphrase_storage_mode_encrypted">Encrypted</string>
     <string name="db_passphrase_storage_mode_label">Storage mode</string>
