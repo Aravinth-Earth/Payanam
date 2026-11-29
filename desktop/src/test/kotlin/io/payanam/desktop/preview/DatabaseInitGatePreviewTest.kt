@@ -7,6 +7,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import io.payanam.core.ui.components.LogExportAction
 import io.payanam.core.ui.components.LogExportSheet
@@ -63,7 +65,15 @@ class DatabaseInitGatePreviewTest {
         val out = File(System.getenv("PAYANAM_RENDER_OUT") ?: "/tmp/payanam-gates").apply { mkdirs() }
         // The third gate takes no ViewModel at all: it is the shared dimension section, so the same
         // preview renders it with the same slot the screen passes it.
-        val states = listOf("choose", "passphrase", "dimensions", "export-sheet")
+        val states =
+            listOf(
+                "choose",
+                "passphrase",
+                "dimensions",
+                                "dimensions-edit",
+                "dimensions-add",
+                "export-sheet",
+            )
         // Which row the chooser's primary button sits on, per theme, in English. Tamil must land on the
         // same one: a gate whose controls move when the language changes is a different screen per user.
         val createButtonTops = mutableMapOf<Boolean, Float>()
@@ -77,7 +87,7 @@ class DatabaseInitGatePreviewTest {
                             PayanamTheme(darkTheme = dark, dynamicColor = false, language = language) {
                                 if (state == "export-sheet") {
                                     PreviewExportSheet()
-                                } else if (state == "dimensions") {
+                                } else if (state.startsWith("dimensions")) {
                                     PreviewDimensionGate(screenStrings)
                                 } else {
                                     DatabaseInitScreen(
@@ -94,6 +104,18 @@ class DatabaseInitGatePreviewTest {
                             }
                         }
                         waitForIdle()
+                        // The custom modes are reached the way a person reaches them - a tap - so the frames
+                        // show the screen's own state, not a parameter invented for the preview.
+                        if (state == "dimensions-edit" || state == "dimensions-add") {
+                            onNodeWithText(UiStrings.of(language).dbInitDimensionSetupModeEdit)
+                                .performClick()
+                            waitForIdle()
+                        }
+                        if (state == "dimensions-add") {
+                            onNodeWithText(UiStrings.of(language).dbInitDimensionSetupAddNewAction)
+                                .performClick()
+                            waitForIdle()
+                        }
                         if (state == "choose") {
                             val top =
                                 onNodeWithTag(
@@ -109,21 +131,34 @@ class DatabaseInitGatePreviewTest {
                                 }
                             }
                         }
-                        // The choices render INSIDE a dialog, which the desktop opens as its own window:
-                        // capture the tagged container rather than the root, so the frame is the thing a
-                        // person sees after tapping the trigger.
-                        val bitmap =
-                            if (state == "export-sheet") {
-                                onNodeWithTag(io.payanam.core.ui.components.TestTags.LogExport.SHEET)
-                                    .captureToImage()
-                            } else {
-                                onRoot().captureToImage()
-                            }
-                        val bytes =
-                            Image.makeFromBitmap(bitmap.asSkiaBitmap()).encodeToData()
-                                ?.bytes ?: error("encodeToData returned null")
                         val name = "gate-$state-${if (dark) "dark" else "light"}-${language.name.lowercase()}.png"
-                        File(out, name).writeBytes(bytes)
+                        if (state == "dimensions-add") {
+                            // The editor is its own window, so the frame is captured from the tagged surface
+                            // that window renders: title, fields and both actions, which is what the person
+                            // in front of it sees.
+                            val bitmap =
+                                onNodeWithTag(io.payanam.core.ui.components.TestTags.DatabaseInit.DIMENSION_EDITOR)
+                                    .captureToImage()
+                            val bytes =
+                                Image.makeFromBitmap(bitmap.asSkiaBitmap()).encodeToData()
+                                    ?.bytes ?: error("encodeToData returned null")
+                            File(out, name).writeBytes(bytes)
+                        } else {
+                            // The choices render INSIDE a dialog, which the desktop opens as its own window:
+                            // capture the tagged container rather than the root, so the frame is the thing a
+                            // person sees after tapping the trigger.
+                            val bitmap =
+                                if (state == "export-sheet") {
+                                    onNodeWithTag(io.payanam.core.ui.components.TestTags.LogExport.SHEET)
+                                        .captureToImage()
+                                } else {
+                                    onRoot().captureToImage()
+                                }
+                            val bytes =
+                                Image.makeFromBitmap(bitmap.asSkiaBitmap()).encodeToData()
+                                    ?.bytes ?: error("encodeToData returned null")
+                            File(out, name).writeBytes(bytes)
+                        }
                     }
                 }
             }
@@ -158,17 +193,11 @@ private fun PreviewExportSheet() {
 @Composable
 private fun PreviewDimensionGate(strings: UiStrings) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            MandatoryDimensionSetupSection(
-                isSaving = false,
-                onSave = {},
-                debugLogExport = { PreviewLogExportSlot(strings) },
-            )
-        }
+        MandatoryDimensionSetupSection(
+            isSaving = false,
+            onSave = {},
+            debugLogExport = { PreviewLogExportSlot(strings) },
+        )
     }
 }
 

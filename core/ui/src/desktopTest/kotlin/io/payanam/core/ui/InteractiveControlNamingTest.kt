@@ -461,8 +461,15 @@ class InteractiveControlNamingTest {
                 "kotlin/io/payanam/core/ui/components/DimensionVisuals.kt#DimensionIconPicker" to 2,
                 "kotlin/io/payanam/core/ui/components/ImportDatabaseFileButton.kt#ImportDatabaseFileButtonContent" to 1,
                 "kotlin/io/payanam/core/ui/components/TaskDetailHistoryAndScore.kt#RescheduleHistorySection" to 1,
-                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#MandatoryDimensionSetupSection" to 1,
-                "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#DatabaseInitScreen" to 5,
+                // The slots screen draws one badge per dimension and one plus per add slot; both sit beside a Text
+                // that names them, so the glyphs are decorative and the labels carry the meaning.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionSlot" to 1,
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#AddDimensionSlot" to 1,
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionEditor" to 1,
+                // Six now: the fifth was the passphrase form's own Back button, and the sixth is the arrow of
+                // the desktop-only back control that replaced it. Both sit inside a text button whose
+                // Text merges up, so the arrow is decorative on both platforms that draw it.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#DatabaseInitScreen" to 6,
                 "kotlin/io/payanam/core/ui/database/DatabasePassphraseUnlockScreen.kt#DatabasePassphraseUnlockScreen" to 1,
                 "kotlin/io/payanam/core/ui/day/DayScreen.kt#DateNavigationBar" to 1,
                 "kotlin/io/payanam/core/ui/focus/FocusModeSelectionScreen.kt#PresetCard" to 2,

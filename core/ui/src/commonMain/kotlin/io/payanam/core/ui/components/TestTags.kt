@@ -31,6 +31,9 @@ object TestTags {
         const val PASSPHRASE_SUBMIT_BUTTON = "db_init.passphrase_submit_button"
 
         const val DIMENSION_SETUP_CONTINUE_BUTTON = "db_init.dimension_setup_continue_button"
+
+        /** The add/edit dimension window, whole - title, fields and both actions. */
+        const val DIMENSION_EDITOR = "db_init.dimension_editor"
     }
 
     /** The standalone passphrase-setup gate. */
