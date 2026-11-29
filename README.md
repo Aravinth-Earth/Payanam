@@ -9,6 +9,11 @@ Last Updated: 2026-11-30
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-green?style=flat-square&labelColor=1a1a1a)
 [![Release](https://img.shields.io/github/v/release/Aravinth-Earth/Payanam?label=Release&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/releases)
 
+[![F-Droid](https://img.shields.io/f-droid/v/io.payanam?style=flat-square&labelColor=1a1a1a)](https://f-droid.org/packages/io.payanam/)
+[![Downloads](https://img.shields.io/github/downloads/Aravinth-Earth/Payanam/total?label=downloads&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/releases)
+[![Quality](https://img.shields.io/github/actions/workflow/status/Aravinth-Earth/Payanam/quality.yml?branch=dev&label=quality&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/actions/workflows/quality.yml?query=branch%3Adev)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/Aravinth-Earth/Payanam/codeql.yml?label=codeql&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/security/code-scanning)
+
 <p align="center">
   <img src="assets/branding/payanam-banner-1024x500.png" alt="Payanam — Compass of Dimensions" width="720">
 </p>
