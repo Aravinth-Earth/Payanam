@@ -2,9 +2,6 @@
 <!-- SPDX-FileCopyrightText: 2026 Aravinth-Earth -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <resources>
-    <!-- Launcher icon brand color (decoupled from app theme primary) -->
-    <color name="ic_launcher_background">#00695C</color>
-
     <!-- Primary brand colors -->
     <color name="primary">#6200EE</color>
     <color name="primary_variant">#3700B3</color>
