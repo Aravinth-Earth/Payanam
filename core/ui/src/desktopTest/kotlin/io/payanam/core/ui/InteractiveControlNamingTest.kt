@@ -465,7 +465,11 @@ class InteractiveControlNamingTest {
                 // that names them, so the glyphs are decorative and the labels carry the meaning.
                 "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionSlot" to 1,
                 "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#AddDimensionSlot" to 1,
-                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionEditor" to 1,
+                // Two: the badge beside the name field, and the glyph inside each icon tile - the tile carries the
+                // description itself, so the glyph inside it must stay silent.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionEditor" to 2,
+                // The swatch or icon leading an editor row; the row's label is what names the field.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#EditorValueRow" to 2,
                 // Six now: the fifth was the passphrase form's own Back button, and the sixth is the arrow of
                 // the desktop-only back control that replaced it. Both sit inside a text button whose
                 // Text merges up, so the arrow is decorative on both platforms that draw it.

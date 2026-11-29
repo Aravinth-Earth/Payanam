@@ -132,8 +132,6 @@
     <string name="db_init_dimension_setup_color_help">Already used colors are disabled.</string>
     <string name="db_init_dimension_setup_color_label">Dimension color</string>
     <string name="db_init_dimension_setup_continue_action">Continue</string>
-    <string name="db_init_dimension_setup_customize_desc">Use Add, Edit, and Delete to configure your dimensions, then set name, icon, and color in the editor.</string>
-    <string name="db_init_dimension_setup_desc">This is a required setup for all new databases.</string>
     <string name="db_init_dimension_setup_not_saved">Your life dimensions were not saved last time, so you will be asked to choose them again. Nothing else was kept.</string>
     <string name="db_init_dimension_setup_disable_action">Disable</string>
     <string name="db_init_dimension_setup_edit_dialog_title">Edit life dimension</string>
@@ -151,18 +149,13 @@
     <string name="db_init_dimension_setup_icon_label">Dimension icon</string>
     <string name="db_init_dimension_setup_name_label">Dimension name</string>
     <string name="db_init_dimension_setup_name_placeholder">Unnamed dimension</string>
-    <string name="db_init_dimension_setup_mode_default">Default</string>
     <string name="db_init_dimension_setup_default_summary">%1$d default dimensions will be set up.</string>
     <string name="db_init_dimension_setup_count">%1$d dimensions</string>
     <string name="db_init_dimension_setup_edit_existing">Edit existing</string>
     <string name="db_init_dimension_setup_delete_confirm_title">Delete this dimension?</string>
     <string name="db_init_dimension_setup_delete_confirm_body">It will not be part of the new database.</string>
-    <string name="db_init_dimension_setup_show_defaults">See them</string>
-    <string name="db_init_dimension_setup_hide_defaults">Hide</string>
     <string name="db_init_dimension_setup_count_active">%1$d of %2$d active</string>
     <string name="db_init_dimension_setup_change_later_note">You can change these anytime later.</string>
-    <string name="db_init_dimension_setup_choose_color">Choose colour</string>
-    <string name="db_init_dimension_setup_choose_icon">Choose icon</string>
     <string name="db_init_dimension_setup_title">Set up your life dimensions</string>
     <string name="db_init_error_export_logs_hint">If import/setup fails, export logs now and share the file for troubleshooting.</string>
     <string name="db_init_issue_body_db_too_old_default">This database version is too old for supported migration in this app. Only schema version 16 or newer is supported for in-place upgrade. Import a newer backup or create a new database.</string>

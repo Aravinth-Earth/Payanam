@@ -77,6 +77,8 @@ class DatabaseInitGatePreviewTest {
                 "dimensions",
                                 "dimensions-edit",
                 "dimensions-invalid",
+                "dimensions-icon",
+                "dimensions-colour",
                 "dimensions-add",
                 "export-sheet",
             )
@@ -142,9 +144,23 @@ class DatabaseInitGatePreviewTest {
                             ).performTextInput("E2ETestPass!2025")
                             waitForIdle()
                         }
-                        if (state == "dimensions-edit" || state == "dimensions-add" || state == "dimensions-invalid") {
+                        if (state == "dimensions-edit" || state == "dimensions-add" || state == "dimensions-invalid" ||
+                                state == "dimensions-colour" || state == "dimensions-icon") {
                             onNodeWithText(UiStrings.of(language).locEdit)
                                 .performClick()
+                            waitForIdle()
+                        }
+                        if (state == "dimensions-colour" || state == "dimensions-icon") {
+                            onNodeWithText(UiStrings.of(language).dbInitDimensionSetupAddNewAction)
+                                .performClick()
+                            waitForIdle()
+                            val row =
+                                if (state == "dimensions-colour") {
+                                    UiStrings.of(language).dbInitDimensionSetupColorLabel
+                                } else {
+                                    UiStrings.of(language).dbInitDimensionSetupIconLabel
+                                }
+                            onNodeWithText(row).performClick()
                             waitForIdle()
                         }
                         if (state == "dimensions-invalid") {
@@ -188,7 +204,7 @@ class DatabaseInitGatePreviewTest {
                             }
                         }
                         val name = "gate-$state-${if (dark) "dark" else "light"}-${language.name.lowercase()}.png"
-                        if (state == "dimensions-add") {
+                        if (state == "dimensions-add" || state == "dimensions-colour" || state == "dimensions-icon") {
                             // The editor is its own window, so the frame is captured from the tagged surface
                             // that window renders: title, fields and both actions, which is what the person
                             // in front of it sees.
