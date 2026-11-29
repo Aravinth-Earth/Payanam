@@ -67,6 +67,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -169,7 +171,7 @@ fun MandatoryDimensionSetupSection(
                 },
                 enabled = !isSaving,
             ) {
-                Text(if (editingSlots) strings.locDone else strings.dbInitDimensionSetupModeEdit)
+                Text(if (editingSlots) strings.locDone else strings.locEdit)
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -202,7 +204,7 @@ fun MandatoryDimensionSetupSection(
                     },
                     enabled = !isSaving && editableDimensions.toList() != defaultItems,
                 ) {
-                    Text(strings.dbInitDimensionSetupResetAction)
+                    Text(strings.startupResetAction)
                 }
             }
         }
@@ -218,6 +220,10 @@ fun MandatoryDimensionSetupSection(
                     item = item,
                     editing = editingSlots,
                     modified = item != defaultItems.firstOrNull { it.id == item.id },
+                    hasProblem =
+                        item.id in duplicateNameIds ||
+                            item.id in duplicateColorIds ||
+                            item.id in duplicateIconIds,
                     onClick = { if (editingSlots) openEditor(item) },
                 )
             }
@@ -229,6 +235,24 @@ fun MandatoryDimensionSetupSection(
                     )
                 }
             }
+        }
+        if (editingSlots && editableDimensions.size >= MAX_USER_DIMENSIONS) {
+            Text(
+                text = strings.dbInitDimensionSetupErrorNoSlotsLeft,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+        // Nothing active means nothing would be created, so the action waits rather than failing after a tap.
+        val noActiveDimension = editableDimensions.none { it.isEnabled }
+        if (noActiveDimension) {
+            Text(
+                text = strings.dbInitDimensionSetupErrorAtLeastOne,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
         }
         validationError?.let { error ->
             Text(
@@ -267,7 +291,7 @@ fun MandatoryDimensionSetupSection(
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag(TestTags.DatabaseInit.DIMENSION_SETUP_CONTINUE_BUTTON),
-            enabled = !isSaving,
+            enabled = !isSaving && !noActiveDimension,
             shape = MaterialTheme.shapes.large,
         ) {
             if (isSaving) {
@@ -373,7 +397,7 @@ fun MandatoryDimensionSetupSection(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 ) {
-                    Text(strings.dbInitDimensionSetupDeleteAction)
+                    Text(strings.locDelete)
                 }
             },
             dismissButton = {
@@ -389,6 +413,7 @@ private fun DimensionSlot(
     item: DimensionSetupUiItem,
     editing: Boolean,
     modified: Boolean,
+    hasProblem: Boolean,
     onClick: () -> Unit,
 ) {
     val strings = LocalUiStrings.current
@@ -397,6 +422,17 @@ private fun DimensionSlot(
             Modifier
                 .fillMaxWidth()
                 .then(if (editing) Modifier.clickable(onClick = onClick) else Modifier)
+                // A slot says its own state, because the picture cannot: greyed reads as "off" to a sighted
+                // user and as nothing at all to a screen reader.
+                .semantics(mergeDescendants = true) {
+                    contentDescription =
+                        item.label +
+                            if (!item.isEnabled) {
+                                ", " + strings.settingsDisabled
+                            } else {
+                                ""
+                            }
+                }
                 .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -406,6 +442,13 @@ private fun DimensionSlot(
                 modifier =
                     Modifier
                         .size(56.dp)
+                        .then(
+                            if (hasProblem) {
+                                Modifier.border(2.dp, MaterialTheme.colorScheme.error, CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .background(
                             if (item.isEnabled) {
                                 colorFromHex(item.colorHex).copy(alpha = 0.16f)
@@ -541,7 +584,7 @@ private fun DimensionEditor(
             OutlinedTextField(
                 value = label,
                 onValueChange = onLabelChange,
-                modifier = Modifier.weight(1f).testTag(TestTags.DatabaseInit.DIMENSION_SETUP_CONTINUE_BUTTON + ".name"),
+                modifier = Modifier.weight(1f).testTag(TestTags.DatabaseInit.DIMENSION_NAME_FIELD),
                 singleLine = true,
                 label = { Text(strings.dbInitDimensionSetupNameLabel) },
                 isError = error != null,
@@ -568,7 +611,7 @@ private fun DimensionEditor(
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = strings.dbInitDimensionSetupActiveLabel,
+                text = strings.widgetTrackingStatusActive,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f),
             )
@@ -577,7 +620,7 @@ private fun DimensionEditor(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!isAddMode) {
                 TextButton(onClick = onDelete) {
-                    Text(strings.dbInitDimensionSetupDeleteAction, color = MaterialTheme.colorScheme.error)
+                    Text(strings.locDelete, color = MaterialTheme.colorScheme.error)
                 }
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -588,13 +631,16 @@ private fun DimensionEditor(
     }
 }
 
+/** How many fields one saved dimension carries: id, label, colour, enabled, icon. */
+private const val FIELDS_PER_SAVED_DIMENSION = 5
+
 /** Rows of a dimension list, saved one field per entry so a rotation keeps an edited set. */
 private val DimensionSetupListSaver =
     listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<DimensionSetupUiItem>, Any>(
         save = { rows -> rows.flatMap { listOf(it.id, it.label, it.colorHex, it.isEnabled, it.iconKey) } },
         restore = { flat ->
             mutableStateListOf(
-                *flat.chunked(5)
+                *flat.chunked(FIELDS_PER_SAVED_DIMENSION)
                     .map {
                         DimensionSetupUiItem(
                             id = it[0] as String,

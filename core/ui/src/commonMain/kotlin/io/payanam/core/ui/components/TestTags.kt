@@ -32,6 +32,9 @@ object TestTags {
 
         const val DIMENSION_SETUP_CONTINUE_BUTTON = "db_init.dimension_setup_continue_button"
 
+        /** The editor's name field, so a test can type into it the way a person does. */
+        const val DIMENSION_NAME_FIELD = "db_init.dimension_name_field"
+
         /** The add/edit dimension window, whole - title, fields and both actions. */
         const val DIMENSION_EDITOR = "db_init.dimension_editor"
     }

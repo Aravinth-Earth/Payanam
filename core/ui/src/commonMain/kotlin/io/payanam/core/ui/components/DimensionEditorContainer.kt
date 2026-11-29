@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
  * full-screen route because the nine slots must stay visible behind it - the person is changing one of them,
  * not leaving the set.
  */
+// no-test: a container slot; its content belongs to the screen that composes it, and the gate preview renders that.
 @Composable
 expect fun DimensionEditorContainer(
     onDismiss: () -> Unit,

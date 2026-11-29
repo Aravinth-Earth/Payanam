@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.payanam.core.ui.database.defaultNewDatabaseDimensionInputs
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import io.payanam.core.ui.components.LogExportAction
@@ -74,6 +76,7 @@ class DatabaseInitGatePreviewTest {
                 "passphrase-mismatch",
                 "dimensions",
                                 "dimensions-edit",
+                "dimensions-invalid",
                 "dimensions-add",
                 "export-sheet",
             )
@@ -139,9 +142,29 @@ class DatabaseInitGatePreviewTest {
                             ).performTextInput("E2ETestPass!2025")
                             waitForIdle()
                         }
-                        if (state == "dimensions-edit" || state == "dimensions-add") {
-                            onNodeWithText(UiStrings.of(language).dbInitDimensionSetupModeEdit)
+                        if (state == "dimensions-edit" || state == "dimensions-add" || state == "dimensions-invalid") {
+                            onNodeWithText(UiStrings.of(language).locEdit)
                                 .performClick()
+                            waitForIdle()
+                        }
+                        if (state == "dimensions-invalid") {
+                            // Reached the way a person reaches it: two dimensions given the same name, then
+                            // Continue. The screen must say which two, not just that something is wrong.
+                            val defaults = defaultNewDatabaseDimensionInputs(UiStrings.of(language))
+                            onNodeWithText(defaults[1].label).performClick()
+                            waitForIdle()
+                            onNodeWithTag(
+                                io.payanam.core.ui.components.TestTags.DatabaseInit.DIMENSION_NAME_FIELD,
+                            ).performTextClearance()
+                            onNodeWithTag(
+                                io.payanam.core.ui.components.TestTags.DatabaseInit.DIMENSION_NAME_FIELD,
+                            ).performTextInput(defaults[0].label)
+                            onNodeWithText(UiStrings.of(language).locSave).performClick()
+                            waitForIdle()
+                            onNodeWithTag(
+                                io.payanam.core.ui.components.TestTags.DatabaseInit
+                                    .DIMENSION_SETUP_CONTINUE_BUTTON,
+                            ).performClick()
                             waitForIdle()
                         }
                         if (state == "dimensions-add") {

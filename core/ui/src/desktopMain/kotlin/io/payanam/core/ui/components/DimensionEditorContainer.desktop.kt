@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 /** The desktop: the same content as a dialog, because there is no edge to pull a sheet from. */
+// no-test: a container slot; its content belongs to the screen that composes it, and the gate preview renders that.
 @Composable
 actual fun DimensionEditorContainer(
     onDismiss: () -> Unit,

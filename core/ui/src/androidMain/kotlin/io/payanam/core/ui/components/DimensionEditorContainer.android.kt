@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /** Android: a sheet from the bottom edge, over the grid it belongs to. */
+// no-test: a container slot; its content belongs to the screen that composes it, and the gate preview renders that.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 actual fun DimensionEditorContainer(
