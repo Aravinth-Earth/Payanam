@@ -19,6 +19,9 @@ object TestTags {
 
     /** The database-init gate: the create/import chooser, its create form, and the dimension step. */
     object DatabaseInit {
+        /** The gate itself, whatever branch it is showing. The screen's proof of composition. */
+        const val SCREEN = "db_init.screen"
+
         const val CREATE_DATABASE_BUTTON = "db_init.create_database_button"
 
         const val PASSPHRASE_FIELD = "db_init.passphrase_field"

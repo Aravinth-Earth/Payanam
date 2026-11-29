@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -19,6 +20,7 @@ import io.payanam.core.ui.navigation.PayanamTab
 import io.payanam.core.ui.preferences.AppPreferencesState
 import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.text.UiLanguage
+import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.text.UiStrings
 import io.payanam.core.ui.text.formatArgs
 import io.payanam.core.ui.theme.PayanamTheme
@@ -345,12 +347,9 @@ class DesktopNavHostDestinationRenderTest {
     fun `the desktop database init gate renders the shared screen's copy instead of throwing`() {
         mountGate(state(databaseLifecycleReady = false))
 
-        // The storage icon's contentDescription sits at the top of a `Column` with
-        // `verticalArrangement = Center`, so a settled frame can push it outside the test window -
-        // `assertExists`, for the same reason `DesktopShellGraphProbeTest` uses it for the bottom bar: a
-        // centred-off element is still a correct screen. What the assertion proves is that the body
+        // The gate's own tag, not one of its decorations: what the assertion proves is that the body
         // COMPOSED, which is precisely what re-stubbing it to `desktopDestinationNotMigrated` destroys.
-        composeRule.onNodeWithContentDescription(strings.settingsDatabaseTitle).assertExists()
+        composeRule.onNodeWithTag(TestTags.DatabaseInit.SCREEN).assertExists()
     }
 
     @Test
@@ -467,7 +466,7 @@ class DesktopNavHostDestinationRenderTest {
     fun `dismissing the database init gate moves the graph off its route`() {
         val modeState = mutableStateOf(state(databaseLifecycleReady = false))
         mountGateBackedBy(state = { modeState.value })
-        composeRule.onNodeWithContentDescription(strings.settingsDatabaseTitle).assertExists()
+        composeRule.onNodeWithTag(TestTags.DatabaseInit.SCREEN).assertExists()
 
         // What the platform does when the init gate reports ready: the startup mode re-resolves.
         modeState.value = state(focusModeOnboardingCompleted = false)
