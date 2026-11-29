@@ -1,14 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Aravinth-Earth -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-<!-- Life Wheel silhouette for the notification small slot: three alternating white segments and the centre hole, r=11 at (12,12). -->
+<!--
+  Compass of Dimensions notification silhouette:
+  an open ring, four rose spikes, and a keyhole core.
+  Single-colour white so Android can tint it in the status bar.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+
+    <!-- Compass ring -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,2.8 A9.2,9.2 0 1,1 12,21.2 A9.2,9.2 0 1,1 12,2.8 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6" />
+
+    <!-- Four rose spikes, held clear of the keyhole core -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,4.4 L11.55,7.4 L12.45,7.4 Z M19.6,12 L16.6,11.55 L16.6,12.45 Z M12,19.6 L12.45,16.6 L11.55,16.6 Z M4.4,12 L7.4,12.45 L7.4,11.55 Z" />
+
+    <!-- Keyhole core, cut out with even-odd -->
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M12,12 L12,1 A11,11 0 0,1 21.53,6.5 Z M12,12 L21.53,17.5 A11,11 0 0,1 12,23 Z M12,12 L2.47,17.5 A11,11 0 0,1 2.47,6.5 Z M12,10.28 A1.72,1.72 0 1,0 12,13.72 A1.72,1.72 0 1,0 12,10.28 Z" />
+        android:pathData="M12,8.0 A4,4 0 1,0 12,16.0 A4,4 0 1,0 12,8.0 Z M12,9.4 A1.8,1.8 0 1,0 12,13.0 A1.8,1.8 0 1,0 12,9.4 Z M11.1,13.0 L12.9,13.0 L13.2,15.2 L10.8,15.2 Z" />
 </vector>
