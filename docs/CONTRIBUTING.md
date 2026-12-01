@@ -1,5 +1,5 @@
 # Contributing to Payanam
-Last Updated: 2026-11-05
+Last Updated: 2026-12-01
 
 Payanam is a local-first, FOSS (AGPL-3.0) project. Contributions are welcome — this
 guide keeps the codebase consistent and the quality gates green for everyone.
@@ -16,19 +16,30 @@ and isn't, and which contributions align with our direction.
 
 ## Reporting bugs & proposing features
 
-- **Bugs:** check existing [Issues](https://github.com/Aravinth-Earth/Payanam/issues)
-  first, then open one with steps to reproduce, expected vs actual behavior, device
-  info, and screenshots/logs if relevant.
-- **Feature ideas:** check
-  [Discussions](https://github.com/Aravinth-Earth/Payanam/discussions), confirm the
-  idea fits [VISION.md](VISION.md) (user-driven, not feature-bloat), and open a
-  Feature Request discussion describing the problem it solves before writing code.
+Every issue starts from a template. The environment questions in it are required, because a
+report without them usually cannot be reproduced and sits waiting instead of being fixed.
+
+Check the existing [Issues](https://github.com/Aravinth-Earth/Payanam/issues) first, so the
+same report does not arrive twice.
+
+What a bug report needs:
+
+- **Platform** — the Android app or the Linux desktop app.
+- **Where you got the build** — GitHub Releases, F-Droid, or built from source.
+- **App version** — Settings → About.
+- **Device and OS** — on Android, the phone make and model plus the Android version; on
+  desktop, your hardware and the OS version.
+- **A screenshot** whenever the problem is something you can see.
+
+Feature ideas open as an issue too, using the **Feature request** template: say which app it is
+for, describe the problem it solves, and check [VISION.md](VISION.md) first — user-driven, not
+feature-bloat.
 
 ## Development setup
 
 - **Java 17** (toolchain enforced in Gradle)
 - **Python 3** (build preflight checks and the `build-tools/scripts/*.py` tools)
-- **Android SDK 35** (for the `app` module)
+- **Android SDK 36** (for the `app` module)
 - Clone, then build once to warm Gradle:
 
 ```bash
@@ -40,6 +51,32 @@ and isn't, and which contributions align with our direction.
 - Branch off `dev` (the active development line), not `main`.
 - Use descriptive branch names: `feature/...`, `fix/...`, `chore/...`.
 - One logical change per PR. Small, focused PRs review faster.
+
+## Build verification
+
+Pick the command that matches what you touched — never the narrowest one you can get away with:
+
+| Touched | Run |
+|---|---|
+| `app/`, Android manifests or resources, ProGuard rules | `python3 build-tools/preflight/build.py --platform android` |
+| `desktop/` | `python3 build-tools/preflight/build.py --platform linux` (or `--platform windows` on Windows) |
+| `core/`, `gradle/`, root Gradle files, version catalogs | `python3 build-tools/preflight/build.py --platform all` |
+
+Docs, issue/PR templates, and workflow files need no platform build — validate the YAML and stop there.
+
+## Pull requests
+
+Open against `dev`, and fill in the template that GitHub puts in the body. It asks three things,
+and all three are required:
+
+- **What changed** — one or two sentences, and the issue it closes when it closes one.
+- **Which surface it touches** — Android, Linux desktop, or shared code.
+- **What you ran** — the verification from *Build verification* above, or a plain statement of
+  what you did not run. A PR that claims a build it did not run costs more than one that admits
+  the gap.
+
+A Windows desktop build is supported from source but is not released, so name it when that is
+what you tested on.
 
 ## Versioning & releases
 

@@ -2,8 +2,50 @@ name: Bug report
 description: Capture a reproducible problem that needs investigation or a fix.
 title: "[Bug]: "
 labels:
-  - type:bug
+  - bug
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Environment details are required. A report without them usually cannot be reproduced,
+        so it waits until they arrive.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Which app were you using?
+      options:
+        - Android
+        - Linux desktop
+    validations:
+      required: true
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: Where you got the build
+      description: The place you installed it from.
+      options:
+        - GitHub Releases
+        - F-Droid
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Shown in Settings -> About.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      description: Android - phone make and model plus the Android version. Linux desktop - your hardware and the OS version.
+      placeholder: "Pixel 8, Android 15 / ThinkPad T14, Ubuntu 24.04"
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
@@ -30,7 +72,7 @@ body:
     id: reproduction
     attributes:
       label: Reproduction or evidence
-      description: Steps, logs, screenshots, or notes that help reproduce the bug.
+      description: Steps, screenshots, logs, or notes that help reproduce the bug. Drag images straight into this box.
       placeholder: 1. Go to... 2. Tap... 3. Observe...
   - type: textarea
     id: scope
