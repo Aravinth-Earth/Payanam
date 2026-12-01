@@ -1,5 +1,5 @@
 # Contributing to Payanam
-Last Updated: 2026-11-05
+Last Updated: 2026-12-01
 
 Payanam is a local-first, FOSS (AGPL-3.0) project. Contributions are welcome — this
 guide keeps the codebase consistent and the quality gates green for everyone.
@@ -16,13 +16,25 @@ and isn't, and which contributions align with our direction.
 
 ## Reporting bugs & proposing features
 
-- **Bugs:** check existing [Issues](https://github.com/Aravinth-Earth/Payanam/issues)
-  first, then open one with steps to reproduce, expected vs actual behavior, device
-  info, and screenshots/logs if relevant.
-- **Feature ideas:** check
-  [Discussions](https://github.com/Aravinth-Earth/Payanam/discussions), confirm the
-  idea fits [VISION.md](VISION.md) (user-driven, not feature-bloat), and open a
-  Feature Request discussion describing the problem it solves before writing code.
+Every issue starts from a template. The environment questions in it are required, because a
+report without them usually cannot be reproduced and sits waiting instead of being fixed.
+
+Check the existing [Issues](https://github.com/Aravinth-Earth/Payanam/issues) first, so the
+same report does not arrive twice.
+
+What a bug report needs:
+
+- **Platform** — the Android app or the Linux desktop app.
+- **Where you got the build** — GitHub Releases, F-Droid, or built from source.
+- **App version** — Settings → About.
+- **Device and OS** — on Android, the phone make and model plus the Android version; on
+  desktop, your hardware and the OS version.
+- **A screenshot** whenever the problem is something you can see.
+
+Feature ideas are easier to judge with the same platform answer, and one line on what you are
+trying to get done. Check [Discussions](https://github.com/Aravinth-Earth/Payanam/discussions)
+first, confirm the idea fits [VISION.md](VISION.md) — user-driven, not feature-bloat — and
+describe the problem it solves before writing code.
 
 ## Development setup
 

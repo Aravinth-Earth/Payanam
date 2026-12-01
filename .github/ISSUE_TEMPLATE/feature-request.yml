@@ -2,8 +2,26 @@ name: Feature request
 description: Track a new capability, user value, or product improvement.
 title: "[Feature]: "
 labels:
-  - type:feature
+  - enhancement
 body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Which app should this apply to?
+      options:
+        - Android
+        - Linux desktop
+        - Both
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Optional. Shown in Settings -> About.
+      placeholder: "1.0.0"
   - type: textarea
     id: problem
     attributes:
