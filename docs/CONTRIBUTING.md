@@ -31,16 +31,15 @@ What a bug report needs:
   desktop, your hardware and the OS version.
 - **A screenshot** whenever the problem is something you can see.
 
-Feature ideas are easier to judge with the same platform answer, and one line on what you are
-trying to get done. Check [Discussions](https://github.com/Aravinth-Earth/Payanam/discussions)
-first, confirm the idea fits [VISION.md](VISION.md) — user-driven, not feature-bloat — and
-describe the problem it solves before writing code.
+Feature ideas open as an issue too, using the **Feature request** template: say which app it is
+for, describe the problem it solves, and check [VISION.md](VISION.md) first — user-driven, not
+feature-bloat.
 
 ## Development setup
 
 - **Java 17** (toolchain enforced in Gradle)
 - **Python 3** (build preflight checks and the `build-tools/scripts/*.py` tools)
-- **Android SDK 35** (for the `app` module)
+- **Android SDK 36** (for the `app` module)
 - Clone, then build once to warm Gradle:
 
 ```bash
