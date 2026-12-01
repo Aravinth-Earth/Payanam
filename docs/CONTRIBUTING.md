@@ -52,6 +52,32 @@ feature-bloat.
 - Use descriptive branch names: `feature/...`, `fix/...`, `chore/...`.
 - One logical change per PR. Small, focused PRs review faster.
 
+## Build verification
+
+Pick the command that matches what you touched — never the narrowest one you can get away with:
+
+| Touched | Run |
+|---|---|
+| `app/`, Android manifests or resources, ProGuard rules | `python3 build-tools/preflight/build.py --platform android` |
+| `desktop/` | `python3 build-tools/preflight/build.py --platform linux` (or `--platform windows` on Windows) |
+| `core/`, `gradle/`, root Gradle files, version catalogs | `python3 build-tools/preflight/build.py --platform all` |
+
+Docs, issue/PR templates, and workflow files need no platform build — validate the YAML and stop there.
+
+## Pull requests
+
+Open against `dev`, and fill in the template that GitHub puts in the body. It asks three things,
+and all three are required:
+
+- **What changed** — one or two sentences, and the issue it closes when it closes one.
+- **Which surface it touches** — Android, Linux desktop, or shared code.
+- **What you ran** — the verification from *Build verification* above, or a plain statement of
+  what you did not run. A PR that claims a build it did not run costs more than one that admits
+  the gap.
+
+A Windows desktop build is supported from source but is not released, so name it when that is
+what you tested on.
+
 ## Versioning & releases
 
 Releases are **stable only** and ship from `main`. `dev` is the integration line and never publishes.
