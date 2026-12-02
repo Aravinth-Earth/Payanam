@@ -76,6 +76,7 @@ fun DayScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
                         if (journalOnly) strings.locJournal else strings.locDayView,

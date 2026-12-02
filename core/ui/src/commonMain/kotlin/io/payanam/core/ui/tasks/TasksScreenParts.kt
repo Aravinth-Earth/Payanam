@@ -80,6 +80,7 @@ internal fun TasksTopBar(
     val strings = LocalUiStrings.current
     val logger = AppLogger.current
     TopAppBar(
+        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         title = {
             Column {
                 val title = when (mode) {
