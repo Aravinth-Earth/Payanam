@@ -3,19 +3,23 @@
 package io.payanam.core.ui.database
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -43,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,10 +63,13 @@ import io.payanam.core.ui.components.ImportDatabaseFileButton
 import io.payanam.core.ui.components.PayanamAlertDialog
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.onboarding.OnboardingIntroScreen
+import io.payanam.core.ui.platform.GateBackHandler
+import io.payanam.core.ui.platform.hasSystemBackNavigation
 import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.formatArgs
 import io.payanam.presentation.database.DatabaseInitViewModel
+import io.payanam.presentation.database.NewDatabaseDimensionInput
 import io.payanam.presentation.database.RestoreResult
 import io.payanam.shared.database.DatabaseBootIssueType
 import io.payanam.shared.logging.AppLogger
@@ -194,6 +202,18 @@ fun DatabaseInitScreen(
             // Folds the passphrase pause in too: the import is staged there, so a tap must not start a
             // second one over the only pre-import restore copy.
             val importInFlight = uiState.isImporting || uiState.awaitingImportPassphrase
+            // Leaving the create form is one action with two ways in: the system's back where it exists,
+            // and the gate's own control where it does not. Both reset the same five pieces of state, so
+            // the reset lives here once instead of in a button and in a handler.
+            val cancelPassphraseForm: () -> Unit = {
+                logger.i("DatabaseInitScreen", "Create DB passphrase form cancelled")
+                showCreatePassphraseForm = false
+                createPassphrase = ""
+                createPassphraseConfirm = ""
+                createPassphraseError = null
+                showCreatePassphrase = false
+                showCreatePassphraseConfirm = false
+            }
 
             when {
                 uiState.awaitingDimensionSetup -> {
@@ -211,6 +231,8 @@ fun DatabaseInitScreen(
                                 )
                             }
                             MandatoryDimensionSetupSection(
+                                initialDimensions =
+                                    decodeFirstRunDimensions(uiState.pendingFirstRunDimensionsEncoded),
                                 isSaving = uiState.isCreating,
                                 onSave = { dimensionInputs ->
                                     viewModel.completeNewDatabaseDimensionSetup(
@@ -327,6 +349,27 @@ fun DatabaseInitScreen(
                 }
 
                 showCreatePassphraseForm -> {
+                    if (hasSystemBackNavigation()) {
+                        // No in-screen control on Android: the system already has one, and a gate that drew
+                        // its own duplicated it. What the removed button DID still has to happen, so the
+                        // system's back is wired to the same cancel.
+                        GateBackHandler(enabled = !uiState.isCreating, onBack = cancelPassphraseForm)
+                    } else {
+                        // The desktop has no system back, so the gate carries it - above the title, at the
+                        // edge where a window's back belongs, and quiet because leaving is not the action
+                        // this screen is asking for.
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = cancelPassphraseForm, enabled = !uiState.isCreating) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(strings.locBack)
+                            }
+                        }
+                    }
                     Text(
                         text = strings.dbPassphraseSetupTitle,
                         style = MaterialTheme.typography.headlineSmall,
@@ -364,6 +407,10 @@ fun DatabaseInitScreen(
                         singleLine = true,
                         enabled = !uiState.isCreating,
                     )
+                    // The rules of THIS field, under THIS field, each one turning done as it is met. One
+                    // combined sentence could only ever say the first thing still wrong; five items say
+                    // what the password is made of, and a tick says which parts are already there.
+                    PassphraseRuleRow(passphrase = createPassphrase)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = createPassphraseConfirm,
@@ -388,10 +435,45 @@ fun DatabaseInitScreen(
                         },
                         singleLine = true,
                         enabled = !uiState.isCreating,
+                        isError = createPassphraseConfirm.isNotEmpty() && createPassphraseConfirm != createPassphrase,
+                        // This field has one job - confirm the first one - so it gets one line, and only
+                        // once there is something to confirm. The line is reserved so the button below does
+                        // not move when the answer appears.
+                        supportingText = {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(
+                                            min =
+                                                with(LocalDensity.current) {
+                                                    MaterialTheme.typography.bodySmall.lineHeight.toDp()
+                                                },
+                                        ),
+                            ) {
+                                val confirmStatus =
+                                    when {
+                                        createPassphraseConfirm.isEmpty() -> ""
+                                        createPassphraseConfirm != createPassphrase -> passphraseMismatchError
+                                        else -> strings.dbPassphraseMatched
+                                    }
+                                if (confirmStatus.isNotEmpty()) {
+                                    Text(
+                                        text = confirmStatus,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color =
+                                            if (createPassphraseConfirm != createPassphrase) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                    )
+                                }
+                            }
+                        },
                     )
 
                     createPassphraseError?.let { err ->
-                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = err,
                             style = MaterialTheme.typography.bodySmall,
@@ -415,7 +497,12 @@ fun DatabaseInitScreen(
                             .fillMaxWidth()
                             .height(56.dp)
                             .testTag(TestTags.DatabaseInit.PASSPHRASE_SUBMIT_BUTTON),
-                        enabled = createPassphrase.isNotBlank() && createPassphraseConfirm.isNotBlank() && !uiState.isCreating,
+                        // Offered only when it would succeed. "Both fields are not empty" let a user submit
+                        // one character and learn the rule from an error after the fact.
+                        enabled =
+                            validatePassphrase(createPassphrase).isValid &&
+                                createPassphrase == createPassphraseConfirm &&
+                                !uiState.isCreating,
                     ) {
                         if (uiState.isCreating) {
                             CircularProgressIndicator(
@@ -425,24 +512,6 @@ fun DatabaseInitScreen(
                         } else {
                             Text(strings.dbPassphraseSetupAction)
                         }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            logger.i("DatabaseInitScreen", "Create DB passphrase form cancelled")
-                            showCreatePassphraseForm = false
-                            createPassphrase = ""
-                            createPassphraseConfirm = ""
-                            createPassphraseError = null
-                            showCreatePassphrase = false
-                            showCreatePassphraseConfirm = false
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        enabled = !uiState.isCreating,
-                    ) {
-                        Text(strings.locBack)
                     }
                 }
 
@@ -674,18 +743,31 @@ fun DatabaseInitScreen(
                             },
                         )
                     } else {
-                        Text(
-                            text = strings.locWelcomeToPayanam,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = strings.locNoDatabaseFoundChooseStart,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
+                        // The subtitle that used to sit here repeated the screen: "no database found" is
+                        // what a chooser between creating and importing already means, and the two buttons
+                        // are the whole answer to it.
+                        //
+                        // The title keeps a two-line slot in every language. Tamil wraps it, English does
+                        // not, and without the slot the extra line pushed both buttons down - the same
+                        // screen in a different language is not a different layout. The slot is measured
+                        // from the style's own line height, so a larger font setting grows it with the text
+                        // instead of clipping it, and the text is centred inside it so neither language
+                        // floats at the top of a box the other one fills.
+                        val titleLineHeight =
+                            with(LocalDensity.current) {
+                                MaterialTheme.typography.headlineMedium.lineHeight.toDp()
+                            }
+                        Box(
+                            modifier = Modifier.heightIn(min = titleLineHeight * 2),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = strings.locWelcomeToPayanam,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         Spacer(modifier = Modifier.height(32.dp))
                         Button(
                             onClick = {
@@ -775,6 +857,84 @@ internal fun LostFirstRunDimensionsNotice(message: String) {
  * constant instead of retyping the literal, which would pass against a renamed id. */
 internal const val LOST_FIRST_RUN_DIMENSIONS_NOTICE_ID = "First-run life dimensions were not saved"
 
+/**
+ * The four rules and the length, as items that complete one by one.
+ *
+ * A rule that is only read as prose is a rule someone checks after being rejected. A rule that turns into a
+ * tick is a rule being followed. The labels are short because each one is a property of a password, not a
+ * sentence: 12+, A-Z, a-z, 0-9, and a symbol.
+ */
+@Composable
+private fun PassphraseRuleRow(passphrase: String) {
+    val strings = LocalUiStrings.current
+    val rules =
+        listOf(
+            PassphraseRule("12+", strings.dbPassphraseErrorMinLength, passphrase.length >= PASSPHRASE_MIN_LENGTH),
+            PassphraseRule("A-Z", strings.dbPassphraseErrorUppercase, passphrase.any { it.isUpperCase() }),
+            PassphraseRule("a-z", strings.dbPassphraseErrorLowercase, passphrase.any { it.isLowerCase() }),
+            PassphraseRule("0-9", strings.dbPassphraseErrorDigit, passphrase.any { it.isDigit() }),
+            PassphraseRule("!@#", strings.dbPassphraseErrorSymbol, passphrase.any { !it.isLetterOrDigit() }),
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rules.forEach { rule ->
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color =
+                    if (rule.isMet) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = rule.description },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (rule.isMet) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = rule.label,
+                        // A rule chip names a character class - 12+, A-Z, 0-9 - so its label is ASCII, not
+                        // prose. The theme swaps in the Tamil family for Tamil screens, and that family's
+                        // Latin glyphs are smaller at the same size; keeping these four characters on the
+                        // platform's own sans is what makes the row the same weight in both languages.
+                        style =
+                            MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                            ),
+                        color =
+                            if (rule.isMet) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One requirement of a passphrase, and whether the current one meets it. */
+private data class PassphraseRule(
+    val label: String,
+    val description: String,
+    val isMet: Boolean,
+)
+
 /** Validates a candidate passphrase: at least [PASSPHRASE_MIN_LENGTH] characters plus one uppercase,
  * lowercase, digit and symbol, returning the first failing rule as [PassphraseValidation.reasonCode]. Inlined
  * because `:core:database` is an Android library and this module is KMP; the rules are pure Kotlin. */
@@ -818,3 +978,32 @@ private data class PassphraseValidation(
     val isValid: Boolean,
     val reasonCode: String?,
 )
+
+/** Fields one encoded dimension carries: id, label, colour, enabled, icon. */
+private const val DIMENSION_ROW_FIELD_COUNT = 5
+
+/**
+ * Reads the encoded set a failed save left behind, or null when there was none.
+ *
+ * The encoding belongs to the writer (`DatabaseInitViewModel`); this is its only reader, and a row that does
+ * not decode is treated as absent rather than half-restored.
+ */
+private fun decodeFirstRunDimensions(encoded: String?): List<NewDatabaseDimensionInput>? {
+    if (encoded.isNullOrBlank()) return null
+    return runCatching {
+        encoded
+            .split('\u001E')
+            .filter { it.isNotBlank() }
+            .map { row ->
+                val parts = row.split('\u001F')
+                require(parts.size == DIMENSION_ROW_FIELD_COUNT) { "expected five fields" }
+                NewDatabaseDimensionInput(
+                    id = parts[0],
+                    label = parts[1],
+                    colorHex = parts[2],
+                    isEnabled = parts[3] == "1",
+                    iconKey = parts[4],
+                )
+            }
+    }.getOrNull()
+}

@@ -3,31 +3,60 @@
 package io.payanam.core.ui.database
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.border
+import io.payanam.core.ui.components.DimensionEditorContainer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,10 +68,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import io.payanam.core.ui.components.DimensionBadgeLabelRow
 import io.payanam.core.ui.components.DimensionColorHexOptions
 import io.payanam.core.ui.components.DimensionColorPicker
@@ -52,12 +88,20 @@ import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.components.colorFromHex
 import io.payanam.core.ui.model.DimensionIconCatalog
 import io.payanam.core.ui.text.LocalUiStrings
+import io.payanam.core.ui.text.formatArgs
 import io.payanam.core.ui.text.UiStrings
 import io.payanam.presentation.database.NewDatabaseDimensionInput
 import io.payanam.shared.logging.AppLogger
 import io.payanam.shared.logging.UnifiedLogger
 import java.util.Locale
 
+/**
+ * The first-run dimension setup: nine slots, one decision.
+ *
+ * The screen has two states and one shape. Reading it shows the nine that will be created; tapping Edit turns
+ * the same nine into targets. A slot never moves between the two, because the set is the thing being looked
+ * at and a person should not have to re-find what they just saw.
+ */
 @Composable
 fun MandatoryDimensionSetupSection(
     isSaving: Boolean,
@@ -70,124 +114,170 @@ fun MandatoryDimensionSetupSection(
      * desktop for no user-visible reason - the desktop passes a no-op slot instead of a parallel exporter.
      */
     debugLogExport: (@Composable () -> Unit)? = null,
+    /**
+     * The set a previous attempt confirmed and lost, when the platform still has it.
+     *
+     * The defaults are the right answer to "nothing has happened yet"; this is the answer to "something did
+     * happen and it was not kept", which is the only case where asking the user to redo nine edits is worse
+     * than a longer first frame.
+     */
+    initialDimensions: List<NewDatabaseDimensionInput>? = null,
 ) {
     val logger = AppLogger.current
+    val strings = LocalUiStrings.current
     var validationError by remember { mutableStateOf<DimensionSetupError?>(null) }
+    // A restored set opens in the edit view: the screen's job is now "check these", not "here are ours".
+    val restoredItems = remember(initialDimensions) { initialDimensions?.map { it.toUiItem() } }
+    var editingSlots by rememberSaveable { mutableStateOf(restoredItems != null) }
     var editTargetDimensionId by rememberSaveable { mutableStateOf<String?>(null) }
     var editTargetIsAddMode by rememberSaveable { mutableStateOf(false) }
     var editLabel by rememberSaveable { mutableStateOf("") }
     var editColorHex by rememberSaveable { mutableStateOf(DimensionColorHexOptions.first()) }
     var editIconKey by rememberSaveable { mutableStateOf(DimensionIconCatalog.defaultIconKeyForDimensionId(null)) }
-    var debugExportMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var editIsActive by rememberSaveable { mutableStateOf(true) }
+    // The sheet has three steps rather than a dialog inside a dialog: on a phone a second sheet over
+    // the first would cover the thing being edited twice.
+    var editorStage by rememberSaveable { mutableStateOf(DimensionEditorStage.NAME) }
+    var editError by remember { mutableStateOf<String?>(null) }
+    var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var duplicateNameIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var duplicateColorIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var duplicateIconIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val strings = LocalUiStrings.current
-    val scope = rememberCoroutineScope()
+
+    val defaults = remember { defaultNewDatabaseDimensionInputs(strings) }
+    val defaultItems = remember(defaults) { defaults.map { it.toUiItem() } }
+    // Saved across process death: the nine are the user's edits by then, and losing them to a rotation would
+    // send them back to a screen that no longer matches what they had arranged.
     val editableDimensions =
-        remember {
-            mutableStateListOf(
-                *defaultNewDatabaseDimensionInputs(strings)
-                    .map { input ->
-                        DimensionSetupUiItem(
-                            id = input.id,
-                            label = input.label,
-                            colorHex = input.colorHex,
-                            isEnabled = input.isEnabled,
-                            iconKey = input.iconKey,
-                        )
-                    }.toTypedArray(),
-            )
+        rememberSaveable(saver = DimensionSetupListSaver) {
+            mutableStateListOf(*(restoredItems ?: defaultItems).toTypedArray())
         }
+
+    val editingItem = editableDimensions.firstOrNull { it.id == editTargetDimensionId }
+    val editorOpen = editTargetIsAddMode || editingItem != null
+    val activeCount = editableDimensions.count { it.isEnabled }
+
+    fun closeEditor() {
+        editTargetDimensionId = null
+        editTargetIsAddMode = false
+        editError = null
+        editorStage = DimensionEditorStage.NAME
+    }
+
+    fun openEditor(item: DimensionSetupUiItem?) {
+        editTargetDimensionId = item?.id
+        editTargetIsAddMode = item == null
+        editLabel = item?.label.orEmpty()
+        editColorHex = item?.colorHex ?: DimensionColorHexOptions.first()
+        editIconKey = item?.iconKey ?: DimensionIconCatalog.defaultIconKeyForDimensionId(null)
+        editIsActive = item?.isEnabled ?: true
+        editorStage = DimensionEditorStage.NAME
+        editError = null
+        validationError = null
+    }
+
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = strings.dbInitDimensionSetupTitle,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = strings.dbInitDimensionSetupDesc,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
-        // Two stacked rows on purpose: the description owns its full-width row and the button its own row
-        // below. In one shared band, long translations or large font scales ran the description into the
-        // button, and even when the glyphs stayed apart the button read as part of the description sentence.
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = strings.dbInitDimensionSetupCustomizeDesc,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth(),
+                text = strings.dbInitDimensionSetupTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
             )
             TextButton(
                 onClick = {
-                    if (editableDimensions.size < MAX_USER_DIMENSIONS) {
-                        editTargetDimensionId = null
-                        editTargetIsAddMode = true
-                        editLabel = ""
-                        editColorHex = DimensionColorHexOptions.first()
-                        editIconKey = DimensionIconCatalog.defaultIconKeyForDimensionId(null)
-                        validationError = null
-                    } else {
-                        validationError = DimensionSetupError.NO_SLOTS_LEFT
-                    }
+                    editingSlots = !editingSlots
+                    if (!editingSlots) closeEditor()
                 },
                 enabled = !isSaving,
-                modifier = Modifier.align(Alignment.End),
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(strings.dbInitDimensionSetupAddNewAction)
+                Text(if (editingSlots) strings.locDone else strings.locEdit)
             }
         }
-        LazyColumn(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 16.dp),
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text =
+                    if (editingSlots) {
+                        if (activeCount == editableDimensions.size) {
+                            strings.dbInitDimensionSetupCount.formatArgs(editableDimensions.size)
+                        } else {
+                            strings.dbInitDimensionSetupCountActive.formatArgs(activeCount, editableDimensions.size)
+                        }
+                    } else {
+                        strings.dbInitDimensionSetupDefaultSummary.formatArgs(editableDimensions.size)
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (editingSlots) {
+                // Undoing the session, not starting one: after a few removals the nine are not easy to
+                // re-create one by one, and they are the only thing this action can mean.
+                TextButton(
+                    onClick = {
+                        editableDimensions.clear()
+                        editableDimensions.addAll(defaultItems)
+                        validationError = null
+                        duplicateNameIds = emptySet()
+                        duplicateColorIds = emptySet()
+                        duplicateIconIds = emptySet()
+                    },
+                    enabled = !isSaving && editableDimensions.toList() != defaultItems,
+                ) {
+                    Text(strings.startupResetAction)
+                }
+            }
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             items(editableDimensions, key = { it.id }) { item ->
-                DimensionSetupRow(
+                DimensionSlot(
                     item = item,
-                    hasDuplicateName = item.id in duplicateNameIds,
-                    hasDuplicateColor = item.id in duplicateColorIds,
-                    hasDuplicateIcon = item.id in duplicateIconIds,
-                    onEdit = {
-                        editTargetDimensionId = item.id
-                        editTargetIsAddMode = false
-                        editLabel = item.label
-                        editColorHex = item.colorHex
-                        editIconKey = item.iconKey
-                    },
-                    onToggleEnabled = {
-                        val index = editableDimensions.indexOfFirst { existing -> existing.id == item.id }
-                        if (index >= 0) {
-                            val toggled = editableDimensions[index].copy(isEnabled = !editableDimensions[index].isEnabled)
-                            editableDimensions[index] = toggled
-                            validationError = null
-                            duplicateNameIds = emptySet()
-                            duplicateColorIds = emptySet()
-                            duplicateIconIds = emptySet()
-                        }
-                    },
+                    editing = editingSlots,
+                    modified = item != defaultItems.firstOrNull { it.id == item.id },
+                    hasProblem =
+                        item.id in duplicateNameIds ||
+                            item.id in duplicateColorIds ||
+                            item.id in duplicateIconIds,
+                    onClick = { if (editingSlots) openEditor(item) },
                 )
             }
+            if (editingSlots) {
+                item {
+                    AddDimensionSlot(
+                        enabled = !isSaving && editableDimensions.size < MAX_USER_DIMENSIONS,
+                        onClick = { openEditor(null) },
+                    )
+                }
+            }
         }
-
+        if (editingSlots && editableDimensions.size >= MAX_USER_DIMENSIONS) {
+            Text(
+                text = strings.dbInitDimensionSetupErrorNoSlotsLeft,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+        // Nothing active means nothing would be created, so the action waits rather than failing after a tap.
+        val noActiveDimension = editableDimensions.none { it.isEnabled }
+        if (noActiveDimension) {
+            Text(
+                text = strings.dbInitDimensionSetupErrorAtLeastOne,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
         validationError?.let { error ->
             Text(
                 text = error.copy(strings),
@@ -217,7 +307,7 @@ fun MandatoryDimensionSetupSection(
                     return@Button
                 }
                 validationError = null
-                logger.i("DatabaseInitDimensionSetupScreen", "Submitting redesigned dimension setup")
+                logger.i("DatabaseInitDimensionSetupScreen", "Submitting dimension setup")
                 onSave(dimensionInputs)
             },
             modifier =
@@ -225,7 +315,7 @@ fun MandatoryDimensionSetupSection(
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag(TestTags.DatabaseInit.DIMENSION_SETUP_CONTINUE_BUTTON),
-            enabled = !isSaving,
+            enabled = !isSaving && !noActiveDimension,
             shape = MaterialTheme.shapes.large,
         ) {
             if (isSaving) {
@@ -238,156 +328,455 @@ fun MandatoryDimensionSetupSection(
                 Text(
                     text = strings.dbInitDimensionSetupContinueAction,
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
                 )
             }
         }
+        Text(
+            text = strings.dbInitDimensionSetupChangeLaterNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
         debugLogExport?.invoke()
     }
-    if (editTargetDimensionId != null || editTargetIsAddMode) {
-        DimensionEditDialog(
-            isAddMode = editTargetIsAddMode,
-            editingDimensionId = editTargetDimensionId,
-            initialLabel = editLabel,
-            initialColorHex = editColorHex,
-            initialIconKey = editIconKey,
-            existingDimensions = editableDimensions,
-            onDismiss = {
-                editTargetDimensionId = null
-                editTargetIsAddMode = false
-                editIconKey = DimensionIconCatalog.defaultIconKeyForDimensionId(null)
-            },
-            onSave = { label, colorHex, iconKey ->
-                val trimmed = label.trim()
-                if (editTargetIsAddMode) {
-                    val generatedId = generateDimensionId(trimmed, editableDimensions)
-                    editableDimensions.add(
-                        DimensionSetupUiItem(
-                            id = generatedId,
-                            label = trimmed,
-                            colorHex = colorHex,
-                            isEnabled = true,
-                            iconKey = iconKey,
-                        ),
-                    )
-                    validationError = null
-                    duplicateNameIds = emptySet()
-                    duplicateColorIds = emptySet()
-                    duplicateIconIds = emptySet()
-                } else {
-                    val targetId = editTargetDimensionId
-                    if (targetId != null) {
-                        val index = editableDimensions.indexOfFirst { it.id == targetId }
+
+    if (editorOpen) {
+        DimensionEditorContainer(onDismiss = { closeEditor() }) {
+            DimensionEditor(
+                strings = strings,
+                isAddMode = editTargetIsAddMode,
+                label = editLabel,
+                colorHex = editColorHex,
+                iconKey = editIconKey,
+                isActive = editIsActive,
+                error = editError,
+                allDimensions = editableDimensions,
+                editingId = editTargetDimensionId,
+                onLabelChange = {
+                    editLabel = it
+                    editError = null
+                },
+                onColorChange = { editColorHex = it },
+                onIconChange = { editIconKey = it },
+                onActiveChange = { editIsActive = it },
+                stage = editorStage,
+                onStageChange = { editorStage = it },
+                onCancel = { closeEditor() },
+                onDelete = {
+                    deleteTargetId = editTargetDimensionId
+                    closeEditor()
+                },
+                onSave = {
+                    val trimmed = editLabel.trim()
+                    if (trimmed.isBlank()) {
+                        editError = strings.dbInitDimensionSetupErrorNameRequired
+                    } else if (editTargetIsAddMode) {
+                        editableDimensions.add(
+                            DimensionSetupUiItem(
+                                id = generateDimensionId(trimmed, editableDimensions),
+                                label = trimmed,
+                                colorHex = editColorHex,
+                                isEnabled = editIsActive,
+                                iconKey = editIconKey,
+                            ),
+                        )
+                        closeEditor()
+                    } else {
+                        val index = editableDimensions.indexOfFirst { it.id == editTargetDimensionId }
                         if (index >= 0) {
                             editableDimensions[index] =
                                 editableDimensions[index].copy(
                                     label = trimmed,
-                                    colorHex = colorHex,
-                                    isEnabled = true,
-                                    iconKey = iconKey,
+                                    colorHex = editColorHex,
+                                    isEnabled = editIsActive,
+                                    iconKey = editIconKey,
                                 )
-                            validationError = null
-                            duplicateNameIds = emptySet()
-                            duplicateColorIds = emptySet()
-                            duplicateIconIds = emptySet()
                         }
+                        closeEditor()
                     }
+                    validationError = null
+                    duplicateNameIds = emptySet()
+                    duplicateColorIds = emptySet()
+                    duplicateIconIds = emptySet()
+                },
+            )
+        }
+    }
+
+    val deleteTarget = editableDimensions.firstOrNull { it.id == deleteTargetId }
+    if (deleteTarget != null) {
+        PayanamAlertDialog(
+            onDismissRequest = { deleteTargetId = null },
+            title = { Text(strings.dbInitDimensionSetupDeleteConfirmTitle) },
+            text = { Text(strings.dbInitDimensionSetupDeleteConfirmBody) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        editableDimensions.removeAll { it.id == deleteTarget.id }
+                        deleteTargetId = null
+                        validationError = null
+                        duplicateNameIds = emptySet()
+                        duplicateColorIds = emptySet()
+                        duplicateIconIds = emptySet()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(strings.locDelete)
                 }
-                editTargetDimensionId = null
-                editTargetIsAddMode = false
-                editIconKey = DimensionIconCatalog.defaultIconKeyForDimensionId(null)
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTargetId = null }) { Text(strings.settingsActionCancel) }
             },
         )
     }
 }
 
+/** One slot. The icon is the target and the name is the label, in the same place in both states. */
 @Composable
-private fun DimensionSetupRow(
+private fun DimensionSlot(
     item: DimensionSetupUiItem,
-    hasDuplicateName: Boolean,
-    hasDuplicateColor: Boolean,
-    hasDuplicateIcon: Boolean,
-    onEdit: () -> Unit,
-    onToggleEnabled: () -> Unit,
+    editing: Boolean,
+    modified: Boolean,
+    hasProblem: Boolean,
+    onClick: () -> Unit,
 ) {
     val strings = LocalUiStrings.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (item.isEnabled) {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                    },
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                // A slot says its own state, because the picture cannot: greyed reads as "off" to a sighted
+                // user and as nothing at all to a screen reader. The description goes on FIRST, so the tap
+                // action from clickable lands on the same node - a merged description added afterwards left
+                // the slot announced as text with no action, and TalkBack could not open it.
+                .semantics(mergeDescendants = true) {
+                    // The action is declared here, not only wired to the pointer: a merged node that carries a
+                    // description but no click action is announced as text, and TalkBack cannot open the slot.
+                    role = Role.Button
+                    onClick(label = strings.locEdit) {
+                        onClick()
+                        true
+                    }
+                    contentDescription =
+                        item.label +
+                            if (!item.isEnabled) {
+                                ", " + strings.settingsDisabled
+                            } else {
+                                ""
+                            }
+                }
+                .then(if (editing) Modifier.clickable(onClick = onClick, onClickLabel = strings.locEdit) else Modifier)
+                .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                DimensionBadgeLabelRow(
-                    label =
-                        item.label.ifBlank {
-                            strings.dbInitDimensionSetupNamePlaceholder
+        Box {
+            Box(
+                modifier =
+                    Modifier
+                        .size(56.dp)
+                        .then(
+                            if (hasProblem) {
+                                Modifier.border(2.dp, MaterialTheme.colorScheme.error, CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .background(
+                            if (item.isEnabled) {
+                                colorFromHex(item.colorHex).copy(alpha = 0.16f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            CircleShape,
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = DimensionIconCatalog.resolve(item.iconKey, item.id).imageVector,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint =
+                        if (item.isEnabled) {
+                            colorFromHex(item.colorHex)
+                        } else {
+                            MaterialTheme.colorScheme.outline
                         },
-                    color = colorFromHex(item.colorHex),
-                    iconOption = DimensionIconCatalog.resolve(item.iconKey, item.id),
-                    labelColor = if (item.isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    badgeSize = 24.dp,
                 )
-                if (!item.isEnabled) {
-                    Text(
-                        text = strings.settingsDisabled,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
+            }
+            // "Changed from the default" - a state, not a button, so it stays out of the tap target.
+            if (editing && modified) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 4.dp, end = 4.dp)
+                            .size(8.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+            }
+        }
+        Text(
+            text = item.label.ifBlank { strings.dbInitDimensionSetupNamePlaceholder },
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color =
+                if (item.isEnabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+        )
+    }
+}
+
+@Composable
+private fun AddDimensionSlot(enabled: Boolean, onClick: () -> Unit) {
+    val strings = LocalUiStrings.current
+    val tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(56.dp).border(1.dp, tint, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(26.dp), tint = tint)
+        }
+        Text(
+            text = strings.dbInitDimensionSetupAddNewAction,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * The editor's content, in the platform's container.
+ *
+ * Three fields, three interactions: the name is typed here, while a colour and an icon are chosen - each in
+ * the picker that holds its whole set. Nothing about a colour is guessed from a row of five swatches.
+ */
+@Composable
+private fun DimensionEditor(
+    strings: UiStrings,
+    isAddMode: Boolean,
+    label: String,
+    colorHex: String,
+    iconKey: String,
+    isActive: Boolean,
+    error: String?,
+    allDimensions: List<DimensionSetupUiItem>,
+    editingId: String?,
+    stage: DimensionEditorStage,
+    onLabelChange: (String) -> Unit,
+    onColorChange: (String) -> Unit,
+    onIconChange: (String) -> Unit,
+    onActiveChange: (Boolean) -> Unit,
+    onStageChange: (DimensionEditorStage) -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+    onSave: () -> Unit,
+) {
+    val usedColors =
+        allDimensions
+            .filter { it.isEnabled }
+            .filterNot { it.id == editingId }
+            .map { it.colorHex.trim().uppercase(Locale.ROOT) }
+            .toSet()
+    val usedIcons = allDimensions.filterNot { it.id == editingId }.map { it.iconKey }.toSet()
+
+    Column(
+        modifier =
+            Modifier
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .testTag(TestTags.DatabaseInit.DIMENSION_EDITOR),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        when (stage) {
+            DimensionEditorStage.NAME -> {
+                Text(
+                    text =
+                        if (isAddMode) {
+                            strings.dbInitDimensionSetupAddDialogTitle
+                        } else {
+                            strings.dbInitDimensionSetupEditDialogTitle
+                        },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        modifier = Modifier.size(40.dp).background(colorFromHex(colorHex).copy(alpha = 0.18f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = DimensionIconCatalog.resolve(iconKey, editingId ?: "dim_new").imageVector,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = colorFromHex(colorHex),
+                        )
+                    }
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = onLabelChange,
+                        modifier = Modifier.weight(1f).testTag(TestTags.DatabaseInit.DIMENSION_NAME_FIELD),
+                        singleLine = true,
+                        label = { Text(strings.dbInitDimensionSetupNameLabel) },
+                        isError = error != null,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     )
-                } else if (hasDuplicateName) {
+                }
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                // A colour and an icon are chosen, not typed: each row is one step into its whole set.
+                EditorValueRow(
+                    label = strings.dbInitDimensionSetupColorLabel,
+                    swatch = colorFromHex(colorHex),
+                    icon = null,
+                    onClick = { onStageChange(DimensionEditorStage.COLOUR) },
+                )
+                EditorValueRow(
+                    label = strings.dbInitDimensionSetupIconLabel,
+                    swatch = null,
+                    icon = DimensionIconCatalog.resolve(iconKey, editingId ?: "dim_new").imageVector,
+                    onClick = { onStageChange(DimensionEditorStage.ICON) },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = strings.dbInitDimensionSetupErrorRowDuplicateName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
+                        text = strings.widgetTrackingStatusActive,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f),
                     )
-                } else if (hasDuplicateColor) {
-                    Text(
-                        text = strings.dbInitDimensionSetupErrorRowDuplicateColor,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                } else if (hasDuplicateIcon) {
-                    Text(
-                        text = strings.dbInitDimensionSetupErrorRowDuplicateIcon,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Switch(checked = isActive, onCheckedChange = onActiveChange)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!isAddMode) {
+                        TextButton(onClick = onDelete) {
+                            Text(strings.locDelete, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(onClick = onCancel) { Text(strings.settingsActionCancel) }
+                    Button(onClick = onSave, enabled = label.isNotBlank()) { Text(strings.locSave) }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onEdit, enabled = item.isEnabled) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = strings.locEdit,
-                        tint = if (item.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+
+            DimensionEditorStage.COLOUR -> {
+                StepHeader(
+                    title = strings.dbInitDimensionSetupColorLabel,
+                    back = strings.locBack,
+                    onBack = { onStageChange(DimensionEditorStage.NAME) },
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 36.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(DimensionColorHexOptions, key = { it }) { hex ->
+                        val used = hex.trim().uppercase(Locale.ROOT) in usedColors
+                        // A grid column has an exact width, so a fixed-size swatch placed directly in it is
+                        // stretched into a pill. The cell is filled, and the swatch is centred inside it.
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(30.dp)
+                                        .background(
+                                            if (used) MaterialTheme.colorScheme.surfaceVariant else colorFromHex(hex),
+                                            CircleShape,
+                                        )
+                                        .then(
+                                            if (hex == colorHex) {
+                                                Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clickable(enabled = !used) { onColorChange(hex) }
+                                        .semantics { contentDescription = hex },
+                            )
+                        }
+                    }
                 }
-                IconButton(onClick = onToggleEnabled) {
-                    Icon(
-                        imageVector = if (item.isEnabled) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription =
-                            if (item.isEnabled) {
-                                strings.dbInitDimensionSetupDisableAction
-                            } else {
-                                strings.dbInitDimensionSetupEnableAction
-                            },
-                        tint = if (item.isEnabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.error,
-                    )
+                Text(
+                    text = strings.dbInitDimensionSetupColorHelp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    Button(onClick = { onStageChange(DimensionEditorStage.NAME) }) { Text(strings.locDone) }
+                }
+            }
+
+            DimensionEditorStage.ICON -> {
+                StepHeader(
+                    title = strings.dbInitDimensionSetupIconLabel,
+                    back = strings.locBack,
+                    onBack = { onStageChange(DimensionEditorStage.NAME) },
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 40.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(DimensionIconCatalog.options) { option ->
+                        val used = option.key in usedIcons
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(36.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (used) 0.4f else 1f), RoundedCornerShape(10.dp))
+                                    .then(
+                                        if (option.key == iconKey) {
+                                            Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .clickable(enabled = !used) { onIconChange(option.key) }
+                                    .semantics { contentDescription = option.key },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                option.imageVector,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint =
+                                    if (used) {
+                                        MaterialTheme.colorScheme.outline
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                            )
+                        }
+                        }
+                    }
+                }
+                Text(
+                    text = strings.dbInitDimensionSetupIconHelp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    Button(onClick = { onStageChange(DimensionEditorStage.NAME) }) { Text(strings.locDone) }
                 }
             }
         }
@@ -395,98 +784,86 @@ private fun DimensionSetupRow(
 }
 
 @Composable
-private fun DimensionEditDialog(
-    isAddMode: Boolean,
-    editingDimensionId: String?,
-    initialLabel: String,
-    initialColorHex: String,
-    initialIconKey: String,
-    existingDimensions: List<DimensionSetupUiItem>,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit,
+private fun StepHeader(title: String, back: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onBack) { Text(back) }
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** One field of the editor that is chosen rather than typed. */
+@Composable
+private fun EditorValueRow(
+    label: String,
+    swatch: Color?,
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    onClick: () -> Unit,
 ) {
-    val strings = LocalUiStrings.current
-    var label by remember { mutableStateOf(initialLabel) }
-    var colorHex by remember { mutableStateOf(initialColorHex) }
-    var iconKey by remember { mutableStateOf(initialIconKey) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val requiredNameError = strings.dbInitDimensionSetupErrorNameRequired
-    PayanamAlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                if (isAddMode) {
-                    strings.dbInitDimensionSetupAddDialogTitle
-                } else {
-                    strings.dbInitDimensionSetupEditDialogTitle
-                },
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            swatch?.let { Box(modifier = Modifier.size(20.dp).background(it, CircleShape)) }
+            icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(20.dp)) }
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+        }
+    }
+}
+
+/** Which body the editor sheet is showing. */
+private enum class DimensionEditorStage { NAME, COLOUR, ICON }
+
+/** How many fields one saved dimension carries: id, label, colour, enabled, icon. */
+private const val FIELDS_PER_SAVED_DIMENSION = 5
+
+/** Rows of a dimension list, saved one field per entry so a rotation keeps an edited set. */
+private val DimensionSetupListSaver =
+    listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<DimensionSetupUiItem>, Any>(
+        save = { rows -> rows.flatMap { listOf(it.id, it.label, it.colorHex, it.isEnabled, it.iconKey) } },
+        restore = { flat ->
+            mutableStateListOf(
+                *flat.chunked(FIELDS_PER_SAVED_DIMENSION)
+                    .map {
+                        DimensionSetupUiItem(
+                            id = it[0] as String,
+                            label = it[1] as String,
+                            colorHex = it[2] as String,
+                            isEnabled = it[3] as Boolean,
+                            iconKey = it[4] as String,
+                        )
+                    }.toTypedArray(),
             )
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = {
-                        label = it
-                        error = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(strings.dbInitDimensionSetupNameLabel) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                )
-                Text(
-                    text = strings.dbInitDimensionSetupColorLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                val usedActiveColors =
-                    existingDimensions
-                        .filter { it.isEnabled }
-                        .filterNot { !isAddMode && it.id == editingDimensionId }
-                        .map { it.colorHex.trim().uppercase(Locale.ROOT) }
-                        .toSet()
-                DimensionColorPicker(
-                    selectedColorHex = colorHex,
-                    usedColorHexes = usedActiveColors,
-                    onSelect = { colorHex = it },
-                )
-                val usedIconKeys =
-                    existingDimensions
-                        .filterNot { !isAddMode && it.id == editingDimensionId }
-                        .map { it.iconKey }
-                        .toSet()
-                DimensionIconPicker(
-                    selectedIconKey = iconKey,
-                    usedIconKeys = usedIconKeys,
-                    onSelect = { iconKey = it },
-                )
-
-                error?.let {
-                    Text(text = it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (label.trim().isBlank()) {
-                        error = requiredNameError
-                    } else {
-                        onSave(label, colorHex, iconKey)
-                    }
-                },
-            ) {
-                Text(strings.locSave)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.settingsActionCancel)
-            }
-        },
     )
-}
+
+private fun NewDatabaseDimensionInput.toUiItem() =
+    DimensionSetupUiItem(
+        id = id,
+        label = label,
+        colorHex = colorHex,
+        isEnabled = isEnabled,
+        iconKey = iconKey,
+    )
 
 /** Which copy the validation failed with, named rather than an Android resource id. */
 private enum class DimensionSetupError {

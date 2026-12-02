@@ -31,6 +31,12 @@ object TestTags {
         const val PASSPHRASE_SUBMIT_BUTTON = "db_init.passphrase_submit_button"
 
         const val DIMENSION_SETUP_CONTINUE_BUTTON = "db_init.dimension_setup_continue_button"
+
+        /** The editor's name field, so a test can type into it the way a person does. */
+        const val DIMENSION_NAME_FIELD = "db_init.dimension_name_field"
+
+        /** The add/edit dimension window, whole - title, fields and both actions. */
+        const val DIMENSION_EDITOR = "db_init.dimension_editor"
     }
 
     /** The standalone passphrase-setup gate. */
@@ -127,6 +133,12 @@ object TestTags {
 
     /** The session-log export pair: the same two buttons are rendered by settings and by both DB gates. */
     object LogExport {
+        /** The choices container inside the sheet/dialog, wherever the platform renders it. */
+        const val SHEET = "log_export.sheet"
+
+        /** The single control that opens the export choices. */
+        const val TRIGGER = "log_export.trigger"
+
         const val EXPORT_LATEST_BUTTON = "log_export.export_latest_button"
 
         const val EXPORT_ALL_BUTTON = "log_export.export_all_button"

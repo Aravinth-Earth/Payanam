@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.UiStrings
-import io.payanam.core.ui.theme.tamilFontFamily
 import kotlinx.coroutines.launch
 
 /**
@@ -271,7 +270,6 @@ private fun onboardingMessageStyle(language: UiLanguage): TextStyle {
     val base = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
     if (language != UiLanguage.TAMIL) return base
     return base.copy(
-        fontFamily = tamilFontFamily(),
         fontSize = base.fontSize * 0.94f,
         lineHeight = base.lineHeight * 1.1f,
     )
