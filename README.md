@@ -1,6 +1,6 @@
 # Payanam (பயணம்)
 
-Last Updated: 2026-10-27
+Last Updated: 2026-11-30
 
 > **Your Progress, Your Privacy** — Local-first life dimension manager for Android + Desktop
 
@@ -8,6 +8,15 @@ Last Updated: 2026-10-27
 [![FOSS](https://img.shields.io/badge/FOSS-Yes-brightgreen?style=flat-square&labelColor=1a1a1a)](LICENSE)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-green?style=flat-square&labelColor=1a1a1a)
 [![Release](https://img.shields.io/github/v/release/Aravinth-Earth/Payanam?label=Release&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/releases)
+
+[![F-Droid](https://img.shields.io/f-droid/v/io.payanam?style=flat-square&labelColor=1a1a1a)](https://f-droid.org/packages/io.payanam/)
+[![Downloads](https://img.shields.io/github/downloads/Aravinth-Earth/Payanam/total?label=downloads&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/releases)
+[![Quality](https://img.shields.io/github/actions/workflow/status/Aravinth-Earth/Payanam/quality.yml?branch=dev&label=quality&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/actions/workflows/quality.yml?query=branch%3Adev)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/Aravinth-Earth/Payanam/codeql.yml?label=codeql&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/security/code-scanning)
+
+<p align="center">
+  <img src="assets/branding/payanam-banner-1024x500.png" alt="Payanam — Compass of Dimensions" width="720">
+</p>
 
 Payanam is a privacy-first life dimension manager — tasks, habits, time tracking, journal, and insights across the dimensions of life you define. All data stays on your device. No cloud, no accounts, no tracking, no telemetry — and no network call ever carries your data. The only network traffic the app can generate is an optional update check that contacts GitHub and sends nothing but the app's version code, and, on Android only and only when you accept an update, the download of a GitHub release asset; build metadata is not user data, and nothing about you or your usage is ever sent.
 
