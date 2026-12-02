@@ -124,6 +124,7 @@ internal fun LensesTimeInsightsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = { Text(strings.locTimeInsights) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

@@ -124,7 +124,8 @@ fun SettingsScreenContent(
     }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(strings.settingsTitle) })
+            TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),title = { Text(strings.settingsTitle) })
         },
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->

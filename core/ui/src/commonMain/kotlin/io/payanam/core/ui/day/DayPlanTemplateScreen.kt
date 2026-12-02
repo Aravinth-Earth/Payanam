@@ -81,6 +81,7 @@ fun DayPlanTemplateScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = { Text(strings.locTemplateManagement) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {

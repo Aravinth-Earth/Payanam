@@ -136,6 +136,7 @@ fun EditTaskScreen(
         },
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = { Text(strings.locEditTask) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
