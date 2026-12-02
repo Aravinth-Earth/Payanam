@@ -688,24 +688,28 @@ private fun DimensionEditor(
                 ) {
                     items(DimensionColorHexOptions, key = { it }) { hex ->
                         val used = hex.trim().uppercase(Locale.ROOT) in usedColors
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(28.dp)
-                                    .background(
-                                        if (used) MaterialTheme.colorScheme.surfaceVariant else colorFromHex(hex),
-                                        CircleShape,
-                                    )
-                                    .then(
-                                        if (hex == colorHex) {
-                                            Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    .clickable(enabled = !used) { onColorChange(hex) }
-                                    .semantics { contentDescription = hex },
-                        )
+                        // A grid column has an exact width, so a fixed-size swatch placed directly in it is
+                        // stretched into a pill. The cell is filled, and the swatch is centred inside it.
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(30.dp)
+                                        .background(
+                                            if (used) MaterialTheme.colorScheme.surfaceVariant else colorFromHex(hex),
+                                            CircleShape,
+                                        )
+                                        .then(
+                                            if (hex == colorHex) {
+                                                Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clickable(enabled = !used) { onColorChange(hex) }
+                                        .semantics { contentDescription = hex },
+                            )
+                        }
                     }
                 }
                 Text(
@@ -733,6 +737,7 @@ private fun DimensionEditor(
                 ) {
                     items(DimensionIconCatalog.options) { option ->
                         val used = option.key in usedIcons
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Box(
                             modifier =
                                 Modifier
@@ -760,6 +765,7 @@ private fun DimensionEditor(
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                             )
+                        }
                         }
                     }
                 }
