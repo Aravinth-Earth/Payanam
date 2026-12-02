@@ -681,7 +681,7 @@ private fun DimensionEditor(
                     onBack = { onStageChange(DimensionEditorStage.NAME) },
                 )
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(6),
+                    columns = GridCells.Adaptive(minSize = 36.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -730,7 +730,7 @@ private fun DimensionEditor(
                     onBack = { onStageChange(DimensionEditorStage.NAME) },
                 )
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(6),
+                    columns = GridCells.Adaptive(minSize = 40.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
