@@ -73,6 +73,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -111,11 +114,21 @@ fun MandatoryDimensionSetupSection(
      * desktop for no user-visible reason - the desktop passes a no-op slot instead of a parallel exporter.
      */
     debugLogExport: (@Composable () -> Unit)? = null,
+    /**
+     * The set a previous attempt confirmed and lost, when the platform still has it.
+     *
+     * The defaults are the right answer to "nothing has happened yet"; this is the answer to "something did
+     * happen and it was not kept", which is the only case where asking the user to redo nine edits is worse
+     * than a longer first frame.
+     */
+    initialDimensions: List<NewDatabaseDimensionInput>? = null,
 ) {
     val logger = AppLogger.current
     val strings = LocalUiStrings.current
     var validationError by remember { mutableStateOf<DimensionSetupError?>(null) }
-    var editingSlots by rememberSaveable { mutableStateOf(false) }
+    // A restored set opens in the edit view: the screen's job is now "check these", not "here are ours".
+    val restoredItems = remember(initialDimensions) { initialDimensions?.map { it.toUiItem() } }
+    var editingSlots by rememberSaveable { mutableStateOf(restoredItems != null) }
     var editTargetDimensionId by rememberSaveable { mutableStateOf<String?>(null) }
     var editTargetIsAddMode by rememberSaveable { mutableStateOf(false) }
     var editLabel by rememberSaveable { mutableStateOf("") }
@@ -136,7 +149,9 @@ fun MandatoryDimensionSetupSection(
     // Saved across process death: the nine are the user's edits by then, and losing them to a rotation would
     // send them back to a screen that no longer matches what they had arranged.
     val editableDimensions =
-        rememberSaveable(saver = DimensionSetupListSaver) { mutableStateListOf(*defaultItems.toTypedArray()) }
+        rememberSaveable(saver = DimensionSetupListSaver) {
+            mutableStateListOf(*(restoredItems ?: defaultItems).toTypedArray())
+        }
 
     val editingItem = editableDimensions.firstOrNull { it.id == editTargetDimensionId }
     val editorOpen = editTargetIsAddMode || editingItem != null
@@ -432,10 +447,18 @@ private fun DimensionSlot(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(if (editing) Modifier.clickable(onClick = onClick) else Modifier)
                 // A slot says its own state, because the picture cannot: greyed reads as "off" to a sighted
-                // user and as nothing at all to a screen reader.
+                // user and as nothing at all to a screen reader. The description goes on FIRST, so the tap
+                // action from clickable lands on the same node - a merged description added afterwards left
+                // the slot announced as text with no action, and TalkBack could not open it.
                 .semantics(mergeDescendants = true) {
+                    // The action is declared here, not only wired to the pointer: a merged node that carries a
+                    // description but no click action is announced as text, and TalkBack cannot open the slot.
+                    role = Role.Button
+                    onClick(label = strings.locEdit) {
+                        onClick()
+                        true
+                    }
                     contentDescription =
                         item.label +
                             if (!item.isEnabled) {
@@ -444,6 +467,7 @@ private fun DimensionSlot(
                                 ""
                             }
                 }
+                .then(if (editing) Modifier.clickable(onClick = onClick, onClickLabel = strings.locEdit) else Modifier)
                 .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),

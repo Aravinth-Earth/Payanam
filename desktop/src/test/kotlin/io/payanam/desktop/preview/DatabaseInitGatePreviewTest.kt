@@ -8,6 +8,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.performClick
 import io.payanam.core.ui.database.defaultNewDatabaseDimensionInputs
 import androidx.compose.ui.test.performTextClearance
@@ -162,6 +164,13 @@ class DatabaseInitGatePreviewTest {
                                 }
                             onNodeWithText(row).performClick()
                             waitForIdle()
+                        }
+                        if (state == "dimensions-edit") {
+                            // The slot is opened by a finger and announced by a screen reader; both need the
+                            // same node to carry an action, not just a description.
+                            onNodeWithContentDescription(
+                                defaultNewDatabaseDimensionInputs(UiStrings.of(language))[0].label,
+                            ).assertHasClickAction()
                         }
                         if (state == "dimensions-invalid") {
                             // Reached the way a person reaches it: two dimensions given the same name, then

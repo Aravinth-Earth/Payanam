@@ -69,6 +69,7 @@ import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.formatArgs
 import io.payanam.presentation.database.DatabaseInitViewModel
+import io.payanam.presentation.database.NewDatabaseDimensionInput
 import io.payanam.presentation.database.RestoreResult
 import io.payanam.shared.database.DatabaseBootIssueType
 import io.payanam.shared.logging.AppLogger
@@ -230,6 +231,8 @@ fun DatabaseInitScreen(
                                 )
                             }
                             MandatoryDimensionSetupSection(
+                                initialDimensions =
+                                    decodeFirstRunDimensions(uiState.pendingFirstRunDimensionsEncoded),
                                 isSaving = uiState.isCreating,
                                 onSave = { dimensionInputs ->
                                     viewModel.completeNewDatabaseDimensionSetup(
@@ -975,3 +978,32 @@ private data class PassphraseValidation(
     val isValid: Boolean,
     val reasonCode: String?,
 )
+
+/** Fields one encoded dimension carries: id, label, colour, enabled, icon. */
+private const val DIMENSION_ROW_FIELD_COUNT = 5
+
+/**
+ * Reads the encoded set a failed save left behind, or null when there was none.
+ *
+ * The encoding belongs to the writer (`DatabaseInitViewModel`); this is its only reader, and a row that does
+ * not decode is treated as absent rather than half-restored.
+ */
+private fun decodeFirstRunDimensions(encoded: String?): List<NewDatabaseDimensionInput>? {
+    if (encoded.isNullOrBlank()) return null
+    return runCatching {
+        encoded
+            .split('\u001E')
+            .filter { it.isNotBlank() }
+            .map { row ->
+                val parts = row.split('\u001F')
+                require(parts.size == DIMENSION_ROW_FIELD_COUNT) { "expected five fields" }
+                NewDatabaseDimensionInput(
+                    id = parts[0],
+                    label = parts[1],
+                    colorHex = parts[2],
+                    isEnabled = parts[3] == "1",
+                    iconKey = parts[4],
+                )
+            }
+    }.getOrNull()
+}

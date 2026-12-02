@@ -64,6 +64,14 @@ object AppPreferenceKeys {
     /** First-run intent row: written on confirmation, cleared once the catalog write lands. */
     const val KEY_FIRST_RUN_DIMENSIONS_PENDING = "first_run_dimensions_pending"
 
+    /**
+     * The set the user confirmed, encoded, written before the catalog write and cleared after it.
+     *
+     * The pending mark says a confirmation was lost; this says what it was, so the next launch can
+     * offer the same nine back instead of asking the user to redo work the app failed to keep.
+     */
+    const val KEY_FIRST_RUN_DIMENSIONS_ATTEMPTED = "first_run_dimensions_attempted"
+
     /** Stored as `focus_mode_active_preset`, not the constant's name. */
     const val KEY_ACTIVE_PRESET = "focus_mode_active_preset"
 
