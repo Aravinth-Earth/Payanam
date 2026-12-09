@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.payanam.R
 import io.payanam.common.logging.UnifiedLogger
+import io.payanam.core.ui.settings.PayanamLinks
 import io.payanam.core.ui.settings.SettingsCreditsSection
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.settings.StatRow
@@ -199,8 +200,19 @@ internal fun AboutSettingsContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(12.dp))
-        OutlinedButton(onClick = onViewGithub) {
-            Text(stringResource(id = R.string.settings_action_view_on_github))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onViewGithub) {
+                Text(stringResource(id = R.string.settings_action_view_on_github))
+            }
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PayanamLinks.WEBSITE)))
+                    }
+                },
+            ) {
+                Text(stringResource(id = R.string.settings_action_visit_website))
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(

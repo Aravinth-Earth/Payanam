@@ -774,6 +774,7 @@
     <string name="settings_action_run_habit_score_diagnostics">Run Habit Score Diagnostics</string>
     <string name="settings_action_run_habit_score_diagnostics_in_progress">Running Habit Score Diagnostics…</string>
     <string name="settings_action_view_on_github">View on GitHub</string>
+    <string name="settings_action_visit_website">Website</string>
     <string name="settings_always_visible">Settings tab is always visible</string>
     <string name="settings_app_language">App Language</string>
     <string name="settings_app_language_help">System mode auto-detects device language (Tamil supported). Other system languages fall back to English.</string>
