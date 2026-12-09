@@ -6,12 +6,14 @@ package io.payanam.desktop
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.payanam.core.ui.settings.PayanamLinks
 import io.payanam.core.ui.settings.SettingsCreditsSection
 import io.payanam.core.ui.settings.StatRow
 import io.payanam.core.ui.text.LocalUiStrings
@@ -19,7 +21,7 @@ import io.payanam.core.ui.text.formatArgs
 import java.awt.Desktop
 import java.net.URI
 
-/** The project's own page, the one link the About card offers before the credits list. */
+/** The project's GitHub page; the website button beside it opens [PayanamLinks.WEBSITE]. */
 internal const val PAYANAM_PROJECT_URL = "https://github.com/Aravinth-Earth/Payanam"
 
 /**
@@ -54,8 +56,13 @@ fun DesktopAboutContent(version: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = { openInBrowser(PAYANAM_PROJECT_URL) }) {
-            Text(strings.settingsActionViewOnGithub)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { openInBrowser(PAYANAM_PROJECT_URL) }) {
+                Text(strings.settingsActionViewOnGithub)
+            }
+            OutlinedButton(onClick = { openInBrowser(PayanamLinks.WEBSITE) }) {
+                Text(strings.settingsActionVisitWebsite)
+            }
         }
         SettingsCreditsSection(onOpenUrl = ::openInBrowser)
     }

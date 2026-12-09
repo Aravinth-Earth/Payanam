@@ -775,6 +775,7 @@
     <string name="settings_action_run_habit_score_diagnostics">பழக்க மதிப்பெண் கண்டறிதலை இயக்கு</string>
     <string name="settings_action_run_habit_score_diagnostics_in_progress">பழக்க மதிப்பெண் கண்டறிதல் இயங்குகிறது…</string>
     <string name="settings_action_view_on_github">GitHub-ல் பார்</string>
+    <string name="settings_action_visit_website">இணையதளம்</string>
     <string name="settings_always_visible">அமைப்புகள் தாவல் எப்போதும் காணப்படும்</string>
     <string name="settings_app_language">பயன்பாட்டு மொழி</string>
     <string name="settings_app_language_help">System முறையில் சாதன மொழி தானாக கண்டறியப்படும் (தமிழ் ஆதரவு உள்ளது). பிற மொழிகள் ஆங்கிலத்திற்கு மாறும்.</string>

@@ -14,6 +14,8 @@ Last Updated: 2026-11-30
 [![Quality](https://img.shields.io/github/actions/workflow/status/Aravinth-Earth/Payanam/quality.yml?branch=dev&label=quality&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/actions/workflows/quality.yml?query=branch%3Adev)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/Aravinth-Earth/Payanam/codeql.yml?label=codeql&style=flat-square&labelColor=1a1a1a)](https://github.com/Aravinth-Earth/Payanam/security/code-scanning)
 
+**Website:** <https://payanam.332321.xyz/>
+
 <p align="center">
   <img src="assets/branding/payanam-banner-1024x500.png" alt="Payanam — Compass of Dimensions" width="720">
 </p>
