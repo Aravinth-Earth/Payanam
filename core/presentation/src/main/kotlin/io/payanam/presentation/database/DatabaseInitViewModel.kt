@@ -109,6 +109,8 @@ data class DatabaseInitUiState(
      * database and for a wiped placeholder alike; this is "this install was mid-first-run".
      */
     val firstRunDimensionsNotSaved: Boolean = false,
+    /** The set that was confirmed and lost, encoded; null when nothing was lost. */
+    val pendingFirstRunDimensionsEncoded: String? = null,
 )
 
 /**
@@ -383,6 +385,7 @@ class DatabaseInitViewModel(
                 // `false` - "nothing to report" - rather than a guess that the user is told a
                 // confirmation was lost when none was made.
                 val firstRunDimensionsNotSaved = readFirstRunDimensionsPending()
+                val pendingFirstRunDimensionsEncoded = readFirstRunDimensionsAttempted()
                 if (exists) {
                     val sizeKB = dbFile.length() / 1024
                     val lastModified = dbFile.lastModified()
@@ -584,6 +587,62 @@ class DatabaseInitViewModel(
      * "unknown", and the honest answer to unknown is to NOT claim the confirmation was lost, so the
      * failure path is `false` and only an actual stored mark produces the message.
      */
+    /**
+     * The confirmed set a previous attempt failed to keep, decoded by the screen that offers it back.
+     *
+     * Best-effort like the mark it travels with: a thrown read answers null, because a screen that cannot
+     * read the row must fall back to the defaults rather than refuse to open.
+     */
+    private suspend fun readFirstRunDimensionsAttempted(): String? =
+        runCatching {
+            appSettingsRepository.getSetting(AppPreferenceKeys.KEY_FIRST_RUN_DIMENSIONS_ATTEMPTED)
+        }.getOrElse { failure ->
+            logger.i(
+                "DatabaseInitViewModel.readFirstRunDimensionsAttempted",
+                "Attempted first-run dimension set could not be read",
+                mapOf("failure" to failure.javaClass.simpleName),
+            )
+            null
+        }
+
+    private suspend fun markFirstRunDimensionsAttempted(dimensionInputs: List<NewDatabaseDimensionInput>) {
+        runCatching {
+            appSettingsRepository.setSetting(
+                AppPreferenceKeys.KEY_FIRST_RUN_DIMENSIONS_ATTEMPTED,
+                encodeDimensionSet(dimensionInputs),
+            )
+        }.onFailure { failure ->
+            logger.e(
+                "DatabaseInitViewModel.markFirstRunDimensionsAttempted",
+                "Could not store the confirmed dimension set for a possible retry",
+                failure,
+            )
+        }
+    }
+
+    private suspend fun clearFirstRunDimensionsAttempted() {
+        runCatching {
+            appSettingsRepository.setSetting(AppPreferenceKeys.KEY_FIRST_RUN_DIMENSIONS_ATTEMPTED, "")
+        }.onFailure { failure ->
+            logger.i(
+                "DatabaseInitViewModel.clearFirstRunDimensionsAttempted",
+                "Confirmed dimension set could not be cleared after the write landed",
+                mapOf("failure" to failure.javaClass.simpleName),
+            )
+        }
+    }
+
+    private fun encodeDimensionSet(dimensionInputs: List<NewDatabaseDimensionInput>): String =
+        dimensionInputs.joinToString(FIELD_ROW_SEPARATOR) { input ->
+            listOf(
+                input.id,
+                input.label,
+                input.colorHex,
+                if (input.isEnabled) "1" else "0",
+                input.iconKey,
+            ).joinToString(FIELD_SEPARATOR)
+        }
+
     private suspend fun readFirstRunDimensionsPending(): Boolean =
         runCatching {
             appSettingsRepository
@@ -652,6 +711,7 @@ class DatabaseInitViewModel(
                     // write while the session is closed, so marking earlier only logged a warning and the
                     // loss stayed silent. This is the earliest point the row can actually be stored.
                     markFirstRunDimensionsPending()
+                    markFirstRunDimensionsAttempted(dimensionInputs)
                     dimensionSetupPersister.persist(
                         lifeDimensionCatalogRepository = lifeDimensionCatalogRepository,
                         appSettingsRepository = appSettingsRepository,
@@ -661,6 +721,7 @@ class DatabaseInitViewModel(
                     // confirmation is held but unlanded, and clearing it before the write would leave a
                     // real loss looking like a clean run.
                     clearFirstRunDimensionsPending()
+                    clearFirstRunDimensionsAttempted()
                     tempBackupDir?.let { deleteTempBackup(it) }
                     clearPendingCreate()
                 }
@@ -1284,3 +1345,8 @@ class DatabaseInitViewModel(
         healthResult: DatabaseHealthReport,
     ): DatabaseBootIssue? = dbInitClassifyBootIssue(databaseArtifactsExist, healthResult)
 }
+
+/** Field and row separators for the encoded first-run dimension set: unit and record separators,
+ * characters that cannot appear in a dimension label the user typed. */
+private const val FIELD_SEPARATOR = "\u001F"
+private const val FIELD_ROW_SEPARATOR = "\u001E"

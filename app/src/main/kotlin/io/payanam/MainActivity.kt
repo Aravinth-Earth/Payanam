@@ -359,6 +359,7 @@ class MainActivity : FragmentActivity() {
                 PayanamTheme(
                     themeMode = defaultPrefsState.themeMode,
                     fontFamily = defaultPrefsState.fontFamily,
+                    language = rememberUiLanguage(),
                 ) {
                     CompositionLocalProvider(
                         LocalAppPreferences provides defaultPrefsState,
@@ -471,6 +472,7 @@ class MainActivity : FragmentActivity() {
                 PayanamTheme(
                     themeMode = prefsState.themeMode,
                     fontFamily = prefsState.fontFamily,
+                    language = rememberUiLanguage(),
                 ) {
                     CompositionLocalProvider(
                         LocalAppPreferences provides prefsState,

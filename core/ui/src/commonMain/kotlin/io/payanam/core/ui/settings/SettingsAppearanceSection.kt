@@ -22,7 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.preferences.AppLanguageOption
 import io.payanam.core.ui.preferences.AppPreferencesState
 import io.payanam.core.ui.preferences.FontFamilyOption
@@ -76,6 +78,7 @@ fun SettingsAppearanceSection(
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             AppLanguageOption.entries.forEachIndexed { index, option ->
                 SegmentedButton(
+                    modifier = Modifier.testTag(TestTags.Settings.languageOption(option.key)),
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = AppLanguageOption.entries.size),
                     onClick = {
                         onAppLanguageChange(option)
@@ -103,6 +106,7 @@ fun SettingsAppearanceSection(
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             ThemeModeOption.entries.forEachIndexed { index, option ->
                 SegmentedButton(
+                    modifier = Modifier.testTag(TestTags.Settings.themeOption(option.key)),
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeModeOption.entries.size),
                     onClick = {
                         onThemeModeChange(option)
@@ -131,6 +135,7 @@ fun SettingsAppearanceSection(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .testTag(TestTags.Settings.FONT_FIELD)
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable),
             )
             DropdownMenu(
@@ -139,6 +144,7 @@ fun SettingsAppearanceSection(
             ) {
                 FontFamilyOption.entries.forEach { option ->
                     DropdownMenuItem(
+                        modifier = Modifier.testTag(TestTags.Settings.fontOption(option.key)),
                         text = { Text(strings.fontFamilyLabel(option)) },
                         onClick = {
                             onFontFamilyChange(option)
@@ -157,6 +163,7 @@ fun SettingsAppearanceSection(
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             TimeFormatOption.entries.forEachIndexed { index, option ->
                 SegmentedButton(
+                    modifier = Modifier.testTag(TestTags.Settings.timeFormatOption(option.key)),
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = TimeFormatOption.entries.size),
                     onClick = {
                         onTimeFormatChange(option)

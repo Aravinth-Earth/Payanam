@@ -461,8 +461,22 @@ class InteractiveControlNamingTest {
                 "kotlin/io/payanam/core/ui/components/DimensionVisuals.kt#DimensionIconPicker" to 2,
                 "kotlin/io/payanam/core/ui/components/ImportDatabaseFileButton.kt#ImportDatabaseFileButtonContent" to 1,
                 "kotlin/io/payanam/core/ui/components/TaskDetailHistoryAndScore.kt#RescheduleHistorySection" to 1,
-                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#MandatoryDimensionSetupSection" to 1,
-                "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#DatabaseInitScreen" to 5,
+                // The slots screen draws one badge per dimension and one plus per add slot; both sit beside a Text
+                // that names them, so the glyphs are decorative and the labels carry the meaning.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionSlot" to 1,
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#AddDimensionSlot" to 1,
+                // Two: the badge beside the name field, and the glyph inside each icon tile - the tile carries the
+                // description itself, so the glyph inside it must stay silent.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#DimensionEditor" to 2,
+                // The swatch or icon leading an editor row; the row's label is what names the field.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitDimensionSetupScreen.kt#EditorValueRow" to 2,
+                // Six now: the fifth was the passphrase form's own Back button, and the sixth is the arrow of
+                // the desktop-only back control that replaced it. Both sit inside a text button whose
+                // Text merges up, so the arrow is decorative on both platforms that draw it.
+                // The passphrase rule chips: a check glyph that appears only once a rule is met, beside the
+                // chip's own short label, which merges into the row's description.
+                "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#PassphraseRuleRow" to 1,
+                "kotlin/io/payanam/core/ui/database/DatabaseInitScreen.kt#DatabaseInitScreen" to 6,
                 "kotlin/io/payanam/core/ui/database/DatabasePassphraseUnlockScreen.kt#DatabasePassphraseUnlockScreen" to 1,
                 "kotlin/io/payanam/core/ui/day/DayScreen.kt#DateNavigationBar" to 1,
                 "kotlin/io/payanam/core/ui/focus/FocusModeSelectionScreen.kt#PresetCard" to 2,

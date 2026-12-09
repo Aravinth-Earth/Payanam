@@ -450,8 +450,10 @@ internal fun desktopApp(onQuitRequested: () -> Unit) {
                     databaseFile = File(models.shellRenderState.desktopLifecycleState.databaseFilePath),
                     // The SHELL's scope, so a write is not abandoned when this destination leaves the
                     // composition - and a settings write followed immediately by a rail tap is the ordinary
-                    // case, not an edge.
-                    launchWrite = { block -> databaseScope.launch { block() } },
+                    // case, not an edge. The source owns the write-then-publish rule: the callbacks below use
+                    // the preferences WRITER, which writes rows without touching the published state, so a
+                    // bare launch left every toggle reading the values from before the tap.
+                    launchWrite = { block -> databaseScope.launch { rememberedState.preferencesSource.settingWrite(block) } },
                     setSetting = { key, value -> callbacks.onSettingChanged(key, value) },
                     // The shell's OWN export and import flows, not new pickers: both already run on the scope
                     // that owns the transfer controller, and the import already verifies the session
@@ -730,7 +732,11 @@ internal fun desktopRootSurface(
     // and the dynamic-colour seam runs here too (the desktop's actual answers null, selecting the fallback).
     // It is now the ONLY theme installed here: the desktop's own routes were migrated off their Material 2
     // components, so the palette that used to wrap this is gone rather than kept for their sake.
-    io.payanam.core.ui.theme.PayanamTheme(themeMode = preferences.themeMode, fontFamily = preferences.fontFamily) {
+    io.payanam.core.ui.theme.PayanamTheme(
+        themeMode = preferences.themeMode,
+        fontFamily = preferences.fontFamily,
+        language = language,
+    ) {
         CompositionLocalProvider(
             // The shared screens read their copy from this ambient table - they replaced their
             // stringResource(...) calls with lookups against it. Android installs it once inside

@@ -40,9 +40,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.text.UiLanguage
 import io.payanam.core.ui.text.UiStrings
@@ -71,21 +72,9 @@ fun OnboardingIntroScreen(
     val strings = UiStrings.of(language)
     val pages =
         listOf(
-            OnboardingPage(
-                title = strings.onboardingSlide1Title,
-                desc = strings.onboardingSlide1Desc,
-                icon = Icons.Default.Lock,
-            ),
-            OnboardingPage(
-                title = strings.onboardingSlide2Title,
-                desc = strings.onboardingSlide2Desc,
-                icon = Icons.Default.AutoGraph,
-            ),
-            OnboardingPage(
-                title = strings.onboardingSlide3Title,
-                desc = strings.onboardingSlide3Desc,
-                icon = Icons.Default.Style,
-            ),
+            OnboardingPage(title = strings.onboardingSlide1Title, icon = Icons.Default.Lock),
+            OnboardingPage(title = strings.onboardingSlide2Title, icon = Icons.Default.AutoGraph),
+            OnboardingPage(title = strings.onboardingSlide3Title, icon = Icons.Default.Style),
         )
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
@@ -104,7 +93,7 @@ fun OnboardingIntroScreen(
                         .weight(1f)
                         .fillMaxWidth(),
             ) { pageIndex ->
-                OnboardingSlideContent(page = pages[pageIndex])
+                OnboardingSlideContent(page = pages[pageIndex], messageStyle = onboardingMessageStyle(language))
             }
 
             // Pager Indicators & Actions
@@ -139,71 +128,102 @@ fun OnboardingIntroScreen(
                     }
                 }
 
-                // Action Button
+                // The primary button owns the full width on every slide, and the quiet way out sits on the
+                // line below it. Side by side, the two actions traded width: the button was narrower wherever
+                // skip was present and full width on the last slide, which read as the button changing size
+                // rather than as a second action appearing.
                 val isLastPage = pagerState.currentPage == pages.size - 1
-                Button(
-                    onClick = {
-                        if (isLastPage) {
-                            onFinished()
-                        } else {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Button(
+                        onClick = {
+                            if (isLastPage) {
+                                onFinished()
+                            } else {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                }
                             }
-                        }
-                    },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .testTag(TestTags.Onboarding.PRIMARY_BUTTON),
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Text(
-                        text = if (isLastPage) strings.onboardingActionStart else strings.onboardingActionNext,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    if (!isLastPage) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(Icons.Default.ArrowForward, contentDescription = null)
-                    }
-                }
-
-                // Skip Button
-                AnimatedVisibility(
-                    visible = !isLastPage,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    TextButton(
-                        onClick = onFinished,
-                        modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
+                        },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .testTag(TestTags.Onboarding.PRIMARY_BUTTON),
+                        shape = MaterialTheme.shapes.large,
                     ) {
                         Text(
-                            text = strings.onboardingActionSkip,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = if (isLastPage) strings.onboardingActionStart else strings.onboardingActionNext,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                         )
+                        if (!isLastPage) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.Default.ArrowForward, contentDescription = null)
+                        }
                     }
-                }
-                if (isLastPage) {
-                    Spacer(modifier = Modifier.height(48.dp)) // Spacer to keep button height consistent
+                    // The row keeps its height whether or not skip is in it. AnimatedVisibility alone
+                    // removes the box on the last slide, the actions column shrinks by that height, and
+                    // because the column sits under a weight(1f) pager everything above it - button, dots,
+                    // icon and message - slides down. Reserving the height is what makes the last slide a
+                    // button that says "start" rather than a screen that jumped.
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(SKIP_ROW_HEIGHT_DP.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!isLastPage) {
+                            TextButton(
+                                onClick = onFinished,
+                                modifier = Modifier.testTag(TestTags.Onboarding.SKIP_BUTTON),
+                            ) {
+                                Text(
+                                    text = strings.onboardingActionSkip,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * One slide, laid out in SLOTS rather than centred by its content.
+ *
+ * The icon and the message sit at fixed offsets, and the message reserves two lines whether the language
+ * fills one of them or both. That is what keeps English and Tamil agreeing on where things are: Tamil wraps
+ * where English does not, and a content-centred column would move everything below it depending on the
+ * language on screen. Position is a property of the screen, not of the copy.
+ *
+ * There is ONE piece of copy, set as body text rather than as a headline. The screen's job is orientation -
+ * three ideas, one per slide - so a bold title over an explaining paragraph was reading the same thing
+ * twice, and the paragraph is the part that grows longest in Tamil.
+ */
 @Composable
-private fun OnboardingSlideContent(page: OnboardingPage) {
+private fun OnboardingSlideContent(
+    page: OnboardingPage,
+    messageStyle: TextStyle,
+) {
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
+        // Icon and message travel as ONE group, centred between the top of the slide and the controls.
+        // Splitting them (icon pinned high, message pinned low) reads as two sparse bands rather than one
+        // idea, and on a screen whose whole content is these two things that is space spent on nothing.
+        Spacer(modifier = Modifier.weight(1f))
         Surface(
-            modifier = Modifier.size(120.dp),
+            modifier = Modifier.size(SLIDE_ICON_SIZE_DP.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
@@ -211,31 +231,51 @@ private fun OnboardingSlideContent(page: OnboardingPage) {
                 Icon(
                     imageVector = page.icon,
                     contentDescription = null,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(32.dp))
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+            style = messageStyle,
             textAlign = TextAlign.Center,
+            minLines = 2,
+            modifier = Modifier.height(SLIDE_MESSAGE_HEIGHT_DP.dp),
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = page.desc,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            lineHeight = TextUnit.Unspecified,
-        )
+        Spacer(modifier = Modifier.weight(1f))
     }
+}
+
+private const val SLIDE_ICON_SIZE_DP = 104
+
+/** Two lines of a 22sp message, reserved so the language cannot move the controls. */
+private const val SLIDE_MESSAGE_HEIGHT_DP = 68
+
+/** The height the skip row always occupies, so hiding skip cannot move anything above it. */
+private const val SKIP_ROW_HEIGHT_DP = 48
+
+/**
+ * The message style per language.
+ *
+ * Title size because the line is the whole slide. Tamil takes a taller line box - its ascenders and
+ * descenders reach further - and a slightly narrower size because the script sets wider per word, about
+ * six percent: a nudge, not a different type role.
+ */
+@Composable
+private fun onboardingMessageStyle(language: UiLanguage): TextStyle {
+    // Title size, not body: with the explaining paragraph gone this line IS the screen, and 16sp left it
+    // twice as small as the icon above it - the picture read as the content and the sentence as a caption.
+    val base = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
+    if (language != UiLanguage.TAMIL) return base
+    return base.copy(
+        fontSize = base.fontSize * 0.94f,
+        lineHeight = base.lineHeight * 1.1f,
+    )
 }
 
 private data class OnboardingPage(
     val title: String,
-    val desc: String,
     val icon: ImageVector,
 )

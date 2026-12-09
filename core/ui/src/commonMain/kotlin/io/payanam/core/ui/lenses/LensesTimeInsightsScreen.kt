@@ -124,6 +124,7 @@ internal fun LensesTimeInsightsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = { Text(strings.locTimeInsights) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -431,7 +432,6 @@ private fun MultiSeriesLineChartCard(
             "LensesTimeInsightsScreen.MultiSeriesLineChartCard",
             "Preparing time chart",
             mapOf(
-                "title" to title,
                 "days" to xLabels.size,
                 "seriesCount" to normalizedSeries.size,
                 "scrollEnabled" to scrollEnabled,

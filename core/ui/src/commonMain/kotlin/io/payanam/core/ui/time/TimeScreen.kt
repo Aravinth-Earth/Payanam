@@ -369,6 +369,7 @@ fun TimeScreen(
         },
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -500,6 +501,7 @@ fun TimeScreen(
                         activeModalTarget = TimeBlockModalTarget.ManualCreate(uiState.selectedDate)
                     },
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.testTag(TestTags.Time.ADD_ENTRY_FAB),
                 ) {
                     Icon(Icons.Default.Add, strings.locAddTimeEntry)
                 }

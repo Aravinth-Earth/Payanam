@@ -218,6 +218,7 @@ fun AddTaskScreen(
         },
         topBar = {
             TopAppBar(
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                 title = { Text(strings.locAddTask) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -562,7 +563,6 @@ fun AddTaskScreen(
                         "AddTaskScreen.onSave",
                         "Saving task",
                         mapOf(
-                            "title" to title,
                             "recurrenceEnabled" to recurrenceEnabled,
                             "selectedDate" to (selectedDate?.toString() ?: "none"),
                             "selectedTime" to (selectedTime?.toString() ?: "none"),
