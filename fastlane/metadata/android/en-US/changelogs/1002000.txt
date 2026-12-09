@@ -1,12 +1,12 @@
-New identity and a rebuilt first run, plus corrections across scoring, reminders and tasks.
+A new identity and a rebuilt first run, with corrections across scoring, reminders and tasks.
 
-• Compass of Dimensions: new icon, banner and About identity
-• Shorter tour; dimension setup offers nine slots with a colour and icon editor
-• Tamil set in Mukta Malar on both platforms
-• Log export is one action: this session, or all of them
+• Compass of Dimensions — new icon, banner and About identity
+• Shorter first-run tour; dimension setup now offers nine slots with a colour and icon editor
+• Tamil set in Mukta Malar, bundled on both platforms
+• Log export is one action — this session, or all of them
 • Settings → About credits every library the app ships
-• Desktop: completing a habit records its time entry
-• One consistent scale for task scores and priority
-• Recurring tasks no longer move the due date when the rule has no valid day
-• Reminders survive clock and timezone changes; tracking restores after a reboot
-• Status actions land before the screen closes; tabs no longer take the status bar twice
+• Desktop: completing a habit now records its time entry
+• Task scores and priority use one consistent scale again
+• Recurring tasks: a rule with no valid day no longer moves the due date
+• Reminders survive clock and timezone changes, a snooze keeps its target, and tracking restores after a reboot
+• A status action lands before the screen closes; tabs no longer take the status bar twice
