@@ -75,14 +75,15 @@ private fun gridStepMinutesForHourHeight(hourHeightDp: Float): Int = nearestTime
 /**
  * Renders a 0..1 focus value for a compact timeline block, or null when there is nothing to show.
  *
- * Null, NaN, and the infinities return null so the caller drops the segment instead of printing
- * "F: NaN". A finite value is clamped into 0.0..1.0 first, so out-of-range data still renders
- * ("F: 1.0", "F: 0.0") and 0.0 is a real value, not a missing one. Surviving values are rounded to
- * one decimal place, always in [Locale.US] so the decimal separator does not follow the device locale.
+ * Null, NaN, and the infinities return null so the caller drops the segment instead of printing a
+ * placeholder. A finite value is clamped into 0.0..1.0 first, so out-of-range data still renders and
+ * 0.0 is a real value, not a missing one. [labelFormat] is the localised label carrying a `%1$s`
+ * placeholder for the number; the number is rounded to one decimal place in [Locale.US] so the
+ * decimal separator does not follow the device locale.
  */
-fun formatCompactFocusValue(focusValue: Double?): String? {
+fun formatCompactFocusValue(focusValue: Double?, labelFormat: String): String? {
     val normalized = focusValue?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: return null
-    return String.format(Locale.US, "F: %.1f", normalized)
+    return String.format(Locale.US, labelFormat, String.format(Locale.US, "%.1f", normalized))
 }
 
 /**
@@ -130,6 +131,7 @@ fun TimeCalendarView(
     onGapClick: (LocalTime, LocalTime) -> Unit = { _, _ -> },
 ) {
     val logger = remember { AppLogger.current }
+    val strings = LocalUiStrings.current
     val tokens = rememberInsightsVisualTokens()
     val hourHeight = hourHeightDp.coerceIn(MIN_HOUR_HEIGHT_DP, MAX_HOUR_HEIGHT_DP).dp
     val minuteHeight = hourHeight / 60f
@@ -308,7 +310,7 @@ fun TimeCalendarView(
                     ?: entry.taskId?.let { taskLookup[it]?.dimensionId }
                 val dimensionLabel = preferences.labelForDimensionId(dimensionId)
                     ?: ""
-                val focusValueLabel = formatCompactFocusValue(entry.focusRating)
+                val focusValueLabel = formatCompactFocusValue(entry.focusRating, strings.locFocusValueCompact)
                 val dimensionIconOption = preferences.iconOptionForDimensionId(dimensionId)
                     ?: DimensionIconCatalog.resolve(null, dimensionId)
                 val dimensionColor = toMutedPastelColor(
@@ -455,17 +457,9 @@ private fun TimeEntryBlock(
                 .clickable { onClick() }
                 .testTag(TestTags.Time.ENTRY_BLOCK)
                 .padding(4.dp)
-                // A block whose entire content is an icon cascade and, in the compact case, ONE line of
-                // `labelSmall` text clipped to a few characters - a screen reader reads that clipped fragment
-                // or nothing at all, because the icons all pass `contentDescription = null`. So the node had
-                // no name, no range and no duration: a whole day of tracked time read as a column of
-                // unlabelled buttons. The description is built from what this block ALREADY computed for its
-                // own caption (dimension, task, range, duration, focus), so the announcement and the visible
-                // label cannot disagree - there is no second formatting path to drift.
-                //
-                // `mergeDescendants = true` is what puts the name on the CLICKABLE node rather than beside it:
-                // without it the icon cascade and the text would each keep their own node and a screen reader
-                // would still have to enter the block before learning anything.
+                // The caption is the block's only name - the icon cascade passes
+                // `contentDescription = null` - so it is built from the segments computed above, and
+                // `mergeDescendants = true` puts that name on the clickable node itself.
                 .semantics(mergeDescendants = true) { contentDescription = compactLabel },
         ) {
             DimensionIconCascadeLayer(
@@ -658,7 +652,7 @@ private fun PlannedTaskBlock(
     val startMinutes = dueMinutes
     val topOffset = minuteHeight * startMinutes
     val height = minuteHeight * taskDurationMinutes
-    val focusValueLabel = formatCompactFocusValue(task.focusRequired)
+    val focusValueLabel = formatCompactFocusValue(task.focusRequired, strings.locFocusValueCompact)
     val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     val startLabel = dueDate.toLocalTime().format(timeFormatter)
     val endLabel = dueDate.toLocalTime().plusMinutes(taskDurationMinutes.toLong()).format(timeFormatter)

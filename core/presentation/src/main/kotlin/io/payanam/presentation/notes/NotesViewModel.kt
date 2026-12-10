@@ -22,9 +22,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * UI state for the Notes screen: all notes + the search/dimension-filtered
- * subset, per-note tag names, tag suggestions for the editor, and
- * loading/error flags.
+ * UI state for the Notes screen: notes and their filtered subset, per-note tag names, tag suggestions,
+ * and the read/write status.
  */
 data class NotesScreenUiState(
     val notes: List<Note> = emptyList(),
@@ -34,26 +33,16 @@ data class NotesScreenUiState(
     val searchQuery: String = "",
     val selectedDimensionId: String? = null,
     val isLoading: Boolean = true,
+    /** Set by a failed read; [error] carries its reason. A write failure never sets it. */
+    val loadFailed: Boolean = false,
     val error: String? = null,
 )
 
 /**
- * Notes-screen ViewModel: observes notes + tags from the repositories,
- * applies search/dimension filtering, and drives note CRUD with tag
- * replacement.
+ * Notes-screen ViewModel: observes notes + tags, applies search/dimension filtering, and drives note CRUD.
  *
- * Moved from `:app` with its logic unchanged. What changed in the move, and why:
- *
- *  - **No `@HiltViewModel`, no `androidx.lifecycle.ViewModel`.** Hilt is Android-only and this class is
- *    constructed by the desktop too. It is a plain class; the platform decides how it is retained.
- *  - **[scope] replaces `viewModelScope`.** The Android lifecycle is not available here, so the scope is
- *    explicit. The default is owned by this ViewModel and released by [dispose]; a platform that passes
- *    its own scope owns the cancellation instead.
- *  - **Logging goes through [AppLogger]**, the process-wide holder each platform installs, instead of the
- *    Android `UnifiedLogger` singleton. Event names and payloads are unchanged, so existing log greps
- *    still match.
- *  - The repositories are constructor parameters rather than injected fields - see [notesViewModel] for
- *    the call sites' one-line entry point.
+ * A plain class, not an `androidx.lifecycle.ViewModel`: the desktop constructs it too, so the platform
+ * owns [scope] and installs the [AppLogger]. Log event tags are unchanged from its `:app` origin.
  */
 class NotesViewModel(
     private val noteRepository: NoteRepository,
@@ -98,26 +87,28 @@ class NotesViewModel(
                             filteredNotes = filterNotes(notes, state.searchQuery, state.selectedDimensionId),
                             noteTagsById = noteTagsById,
                             isLoading = false,
+                            loadFailed = false,
                         )
                     }
                 }
             } catch (e: CancellationException) {
-                // A cancelled collection is NOT a load failure. Rethrowing keeps structured
-                // concurrency intact, and stops a normal cancellation being logged as an ERROR -
-                // which is exactly what the cross-platform log-parity check caught on the desktop.
+                // A cancelled collection is not a load failure; rethrowing keeps structured concurrency.
                 throw e
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.loadNotes", "Error loading notes", e)
-                _uiState.update { it.copy(isLoading = false, error = e.message) }
+                _uiState.update { it.copy(isLoading = false, loadFailed = true, error = e.message) }
             }
         }
     }
 
-    /**
-     * Filters the visible notes by [query] (title/details substring).
-     */
+    /** Re-runs the notes load after a failed read. */
+    fun retryLoad() {
+        loadNotes()
+    }
+
+    /** Filters the visible notes by [query] (title/details substring). */
     fun updateSearchQuery(query: String) {
         _uiState.update { state ->
             state.copy(
@@ -127,9 +118,7 @@ class NotesViewModel(
         }
     }
 
-    /**
-     * Restricts the visible notes to one life dimension (null = all).
-     */
+    /** Restricts the visible notes to one life dimension (null = all). */
     fun setDimensionFilter(dimensionId: String?) {
         _uiState.update { state ->
             state.copy(
@@ -143,12 +132,14 @@ class NotesViewModel(
         notes: List<Note>,
         query: String,
         dimensionId: String?,
-    ): List<Note> =
-        notes.filter { note ->
+    ): List<Note> {
+        // Normalised once, as the Tasks and Habits search fields do, so a trailing space still matches.
+        val normalizedQuery = query.trim().lowercase()
+        return notes.filter { note ->
             val matchesQuery =
-                query.isBlank() ||
-                    note.title.contains(query, ignoreCase = true) ||
-                    note.details?.contains(query, ignoreCase = true) == true
+                normalizedQuery.isEmpty() ||
+                    note.title.lowercase().contains(normalizedQuery) ||
+                    note.details?.lowercase()?.contains(normalizedQuery) == true
             val selectedCanonicalId = DimensionTaxonomyCatalog.fromCanonicalId(dimensionId)?.id
             val noteCanonicalId = DimensionTaxonomyCatalog.fromCanonicalId(note.dimensionId)?.id
             val matchesDimension =
@@ -158,10 +149,9 @@ class NotesViewModel(
 
             matchesQuery && matchesDimension
         }
+    }
 
-    /**
-     * Creates a note in [dimensionId] and attaches its initial [tags].
-     */
+    /** Creates a note in [dimensionId] and attaches its initial [tags]. */
     @Suppress("TooGenericExceptionCaught") // Intentional: multi-operation try block; any repo call can throw
     fun createNote(
         title: String,
@@ -189,22 +179,18 @@ class NotesViewModel(
                     mapOf("noteId" to note.id, "tagCount" to tags.size),
                 )
             } catch (e: CancellationException) {
-                // A cancelled collection is NOT a load failure. Rethrowing keeps structured
-                // concurrency intact, and stops a normal cancellation being logged as an ERROR -
-                // which is exactly what the cross-platform log-parity check caught on the desktop.
+                // Cancellation is not a failure; rethrowing keeps structured concurrency.
                 throw e
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.createNote", "Error creating note", e)
-                _uiState.update { it.copy(error = e.message) }
+                _uiState.update { it.copy(loadFailed = false, error = e.message) }
             }
         }
     }
 
-    /**
-     * Saves edits to an existing note and replaces its tag set.
-     */
+    /** Saves edits to an existing note and replaces its tag set. */
     @Suppress("TooGenericExceptionCaught") // Intentional: multi-operation try block; any repo call can throw
     fun updateNote(
         noteId: String,
@@ -234,22 +220,18 @@ class NotesViewModel(
                     ),
                 )
             } catch (e: CancellationException) {
-                // A cancelled collection is NOT a load failure. Rethrowing keeps structured
-                // concurrency intact, and stops a normal cancellation being logged as an ERROR -
-                // which is exactly what the cross-platform log-parity check caught on the desktop.
+                // Cancellation is not a failure; rethrowing keeps structured concurrency.
                 throw e
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.updateNote", "Error updating note", e, mapOf("noteId" to noteId))
-                _uiState.update { it.copy(error = e.message) }
+                _uiState.update { it.copy(loadFailed = false, error = e.message) }
             }
         }
     }
 
-    /**
-     * Permanently deletes a note.
-     */
+    /** Permanently deletes a note. */
     @Suppress("TooGenericExceptionCaught") // Intentional: multi-operation try block; any repo call can throw
     fun deleteNote(noteId: String) {
         scope.launch {
@@ -257,41 +239,31 @@ class NotesViewModel(
                 noteRepository.deleteNote(noteId)
                 logger.i("NotesViewModel.deleteNote", "Note deleted", mapOf("noteId" to noteId))
             } catch (e: CancellationException) {
-                // A cancelled collection is NOT a load failure. Rethrowing keeps structured
-                // concurrency intact, and stops a normal cancellation being logged as an ERROR -
-                // which is exactly what the cross-platform log-parity check caught on the desktop.
+                // Cancellation is not a failure; rethrowing keeps structured concurrency.
                 throw e
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.deleteNote", "Error deleting note", e, mapOf("noteId" to noteId))
-                _uiState.update { it.copy(error = e.message) }
+                _uiState.update { it.copy(loadFailed = false, error = e.message) }
             }
         }
     }
 
-    /**
-     * Clears the current error message shown on the screen.
-     */
+    /** Clears the current error message shown on the screen. */
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
 
-    /**
-     * Releases the coroutine scope this ViewModel created.
-     *
-     * A no-op if the caller passed its own [scope] - that scope is the caller's to cancel.
-     */
+    /** Releases the coroutine scope this ViewModel created; a no-op when the caller passed its own. */
     fun dispose() {
         scope.cancel()
     }
 }
 
 /**
- * The one-line entry point a platform's destination body calls to get the Notes ViewModel.
- *
- * The repositories come from [LocalDataLayer], which the platform installed at startup with its own
- * implementation. Call sites on both platforms are therefore identical and contain no wiring.
+ * One-line entry point for a platform's destination body; the repositories come from [LocalDataLayer],
+ * which the platform installed at startup, so both platforms' call sites are identical.
  */
 fun notesViewModel(scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)): NotesViewModel =
     NotesViewModel(

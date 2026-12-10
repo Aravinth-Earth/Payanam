@@ -389,6 +389,7 @@
     <string name="loc_focus_rating_value">Selected: %1$s</string>
     <string name="loc_focus_required_0_1">Focus Required (0-1)</string>
     <string name="loc_focus_tabs_visible">%1$d tabs visible</string>
+    <string name="loc_focus_value_compact">Focus: %1$s</string>
     <string name="loc_focused_minutes_value">Focused: %1$s</string>
     <string name="loc_follow_original_schedule">Follow Original Schedule</string>
     <string name="loc_friday">Friday</string>
@@ -575,6 +576,7 @@
     <string name="loc_not_filled">Not filled</string>
     <string name="loc_notes">Notes:</string>
     <string name="loc_notes_empty_icon">📝</string>
+    <string name="loc_notes_load_failed">Could not load your notes</string>
     <string name="loc_notes_optional">Notes (optional)</string>
     <!-- The notification-permission offer. Raised AFTER the action that would notify (a started timer,
          a saved reminder), never before it, and only while the platform blocks notifications. -->

@@ -389,6 +389,7 @@
     <string name="loc_focus_rating_value">தேர்ந்தெடுக்கப்பட்டது: %1$s</string>
     <string name="loc_focus_required_0_1">கவனம் தேவை (0-1)</string>
     <string name="loc_focus_tabs_visible">%1$d தாவல்கள் தெரியும்</string>
+    <string name="loc_focus_value_compact">கவனம்: %1$s</string>
     <string name="loc_focused_minutes_value">கவன நேரம்: %1$s</string>
     <string name="loc_follow_original_schedule">அசல் அட்டவணையைப் பின்பற்றவும்</string>
     <string name="loc_friday">வெள்ளிக்கிழமை</string>
@@ -575,6 +576,7 @@
     <string name="loc_not_filled">நிரப்பப்படவில்லை</string>
     <string name="loc_notes">குறிப்புகள்:</string>
     <string name="loc_notes_empty_icon">📝</string>
+    <string name="loc_notes_load_failed">உங்கள் குறிப்புகளை ஏற்ற முடியவில்லை</string>
     <string name="loc_notes_optional">குறிப்புகள் (விரும்பினால்)</string>
     <!-- The notification-permission offer. Raised AFTER the action that would notify (a started timer,
          a saved reminder), never before it, and only while the platform blocks notifications. Same keys

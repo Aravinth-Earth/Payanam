@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -322,7 +323,6 @@ fun CheckmarkPanel(
  * - Click on card to view details
  * - Click on checkmark to toggle (short mode) or edit
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HabitCard(
     task: Task,
@@ -352,13 +352,10 @@ fun HabitCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .combinedClickable(
-                        onClick = {
-                            logger.i("HabitCard", "Card clicked", mapOf("taskId" to task.id, "taskTitle" to task.title))
-                            onCardClick()
-                        },
-                        onLongClick = { }, // Could add multi-select later
-                    ).padding(horizontal = 3.dp, vertical = 3.dp),
+                    .clickable {
+                        logger.i("HabitCard", "Card clicked", mapOf("taskId" to task.id, "taskTitle" to task.title))
+                        onCardClick()
+                    }.padding(horizontal = 3.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Life dimension color bar indicator (Phase 4: use dimensionId)
