@@ -122,9 +122,12 @@ interface PayanamNavHostScreens {
     @Composable
     fun settings(nav: PayanamNavActions)
 
-    /** The create-task form. */
+    /** The create-task form, seeded on the recurring task type when [startAsRecurring] is true. */
     @Composable
-    fun addTask(nav: PayanamNavActions)
+    fun addTask(
+        nav: PayanamNavActions,
+        startAsRecurring: Boolean,
+    )
 
     /** The detail screen for [taskId]. */
     @Composable

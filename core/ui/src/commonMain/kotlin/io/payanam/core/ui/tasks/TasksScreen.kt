@@ -167,7 +167,7 @@ private fun TraceTaskTabPhase(
 fun TasksScreen(
     mode: TasksScreenMode = TasksScreenMode.COMBINED,
     viewModel: TasksViewModel,
-    onNavigateToAddTask: () -> Unit = {},
+    onNavigateToAddTask: (startAsRecurring: Boolean) -> Unit = {},
     onNavigateToTaskDetail: (String) -> Unit = {},
     onOpenDayDetail: () -> Unit = {},
 ) {
@@ -322,8 +322,8 @@ fun TasksScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
-                    logger.i("TasksScreen", "Add task FAB clicked", mapOf())
-                    onNavigateToAddTask()
+                    logger.i("TasksScreen", "Add task FAB clicked", mapOf("recurring" to (effectiveTabIndex == 0)))
+                    onNavigateToAddTask(effectiveTabIndex == 0)
                 },
                 modifier = Modifier.testTag(TestTags.Tasks.ADD_BUTTON),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,

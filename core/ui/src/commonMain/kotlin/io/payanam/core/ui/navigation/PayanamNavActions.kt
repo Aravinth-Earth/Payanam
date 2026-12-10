@@ -79,9 +79,9 @@ class PayanamNavActions internal constructor(
         navigateToTopLevelRoute(PayanamTab.Settings.route)
     }
 
-    /** Opens the create-task form. */
-    fun openAddTask() {
-        navigateToRoute(PayanamRoutes.ADD_TASK)
+    /** Opens the create-task form, starting on the recurring task type when [startAsRecurring] is true. */
+    fun openAddTask(startAsRecurring: Boolean = false) {
+        navigateToRoute(PayanamRoutes.addTask(startAsRecurring))
     }
 
     /** Opens the detail screen for [taskId]. */

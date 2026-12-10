@@ -761,8 +761,19 @@ fun PayanamNavHost(
                 }
 
                 // Non-bottom-nav routes
-                composable(PayanamRoutes.ADD_TASK) {
-                    screens.addTask(nav = navActions)
+                composable(
+                    route = PayanamRoutes.ADD_TASK,
+                    arguments =
+                        listOf(
+                            navArgument("recurring") {
+                                type = NavType.BoolType
+                                defaultValue = false
+                            },
+                        ),
+                ) { backStackEntry ->
+                    val startAsRecurring =
+                        backStackEntry.arguments?.read { getBooleanOrNull("recurring") } ?: false
+                    screens.addTask(nav = navActions, startAsRecurring = startAsRecurring)
                 }
                 composable(
                     route = PayanamRoutes.TASK_DETAIL,
@@ -806,5 +817,6 @@ fun PayanamNavHost(
 internal fun NavBackStackEntry.resolveConcreteRoute(): String? {
     val route = destination.route ?: return null
     val taskId = arguments?.read { getStringOrNull("taskId") }
-    return resolveConcreteRoute(route, taskId)
+    val recurring = arguments?.read { getBooleanOrNull("recurring") }
+    return resolveConcreteRoute(route, taskId, recurring)
 }

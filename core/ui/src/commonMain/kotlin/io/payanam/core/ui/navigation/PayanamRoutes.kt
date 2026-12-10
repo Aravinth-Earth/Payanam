@@ -121,8 +121,8 @@ object PayanamRoutes {
     /** The fail-closed security refusal: shown when the passphrase store cannot be read. */
     const val SECURITY_STATE_UNAVAILABLE = "security_state_unavailable"
 
-    /** Create-task form. */
-    const val ADD_TASK = "add_task"
+    /** Create-task form; its optional `recurring` argument opens the form on the recurring task type. */
+    const val ADD_TASK = "add_task?recurring={recurring}"
 
     /** Task detail, parameterised by task id. */
     const val TASK_DETAIL = "task_detail/{taskId}"
@@ -141,6 +141,9 @@ object PayanamRoutes {
 
     /** Builds the concrete edit-task route for [taskId]. */
     fun editTask(taskId: String) = "edit_task/$taskId"
+
+    /** Builds the concrete add-task route, opening on the recurring task type when [recurring] is true. */
+    fun addTask(recurring: Boolean = false) = "add_task?recurring=$recurring"
 
     /** Builds the concrete score-detail route for [type] and [key]. */
     fun scoreDetail(
@@ -215,8 +218,10 @@ object PayanamNavRoutePolicy {
         minimalModeEnabled: Boolean,
     ): Boolean {
         if (route in startupGateRoutes) return true
-        if (secondaryRoutes.any { prefix -> route == prefix || route.startsWith("$prefix/") }) return true
-        if (minimalModeEnabled && route !in minimalModeAllowedTabs) return false
+        // Query arguments carry state such as add_task's recurring flag; they never identify a module.
+        val path = route.substringBefore('?')
+        if (secondaryRoutes.any { prefix -> path == prefix || path.startsWith("$prefix/") }) return true
+        if (minimalModeEnabled && path !in minimalModeAllowedTabs) return false
         return true
     }
 
@@ -280,11 +285,13 @@ fun visiblePayanamTabs(
  * Expands a route template to its concrete form using the destination's arguments.
  *
  * `task_detail/{taskId}` becomes `task_detail/abc-123` so the route shown in logs and captured for
- * post-unlock return matches the one the user was actually on.
+ * post-unlock return matches the one the user was actually on. `add_task?recurring={recurring}` becomes
+ * `add_task?recurring=true` for the same reason.
  */
 fun resolveConcreteRoute(
     route: String,
     taskId: String? = null,
+    recurring: Boolean? = null,
 ): String =
     when (route) {
         PayanamRoutes.TASK_DETAIL -> {
@@ -293,6 +300,10 @@ fun resolveConcreteRoute(
 
         PayanamRoutes.EDIT_TASK -> {
             taskId?.let { PayanamRoutes.editTask(it) } ?: route
+        }
+
+        PayanamRoutes.ADD_TASK -> {
+            PayanamRoutes.addTask(recurring ?: false)
         }
 
         else -> {

@@ -382,9 +382,9 @@ internal class AndroidPayanamNavHostScreens(
             // platform owns retention, the shared screen owns none.
             viewModel = retainSharedViewModel(key = "tasks", onRelease = { it.dispose() }) { tasksViewModel() },
             mode = TasksScreenMode.TASKS_ONLY,
-            onNavigateToAddTask = {
-                logger.i("PayanamNavHost", "Navigating to add task", mapOf())
-                nav.openAddTask()
+            onNavigateToAddTask = { startAsRecurring ->
+                logger.i("PayanamNavHost", "Navigating to add task", mapOf("recurring" to startAsRecurring))
+                nav.openAddTask(startAsRecurring)
             },
             onNavigateToTaskDetail = { taskId ->
                 logger.i("PayanamNavHost", "Navigating to task detail from Tasks", mapOf("taskId" to taskId))
@@ -404,9 +404,9 @@ internal class AndroidPayanamNavHostScreens(
             // A separate key from the Tasks tab: the two tabs are different screens with different state.
             viewModel = retainSharedViewModel(key = "habits", onRelease = { it.dispose() }) { tasksViewModel() },
             mode = TasksScreenMode.HABITS_ONLY,
-            onNavigateToAddTask = {
-                logger.i("PayanamNavHost", "Navigating to add task from Habits", mapOf())
-                nav.openAddTask()
+            onNavigateToAddTask = { startAsRecurring ->
+                logger.i("PayanamNavHost", "Navigating to add task from Habits", mapOf("recurring" to startAsRecurring))
+                nav.openAddTask(startAsRecurring)
             },
             onNavigateToTaskDetail = { taskId ->
                 logger.i("PayanamNavHost", "Navigating to task detail from Habits", mapOf("taskId" to taskId))
@@ -524,7 +524,10 @@ internal class AndroidPayanamNavHostScreens(
     }
 
     @Composable
-    override fun addTask(nav: PayanamNavActions) {
+    override fun addTask(
+        nav: PayanamNavActions,
+        startAsRecurring: Boolean,
+    ) {
         AddTaskScreen(
             // The result callback is delivered on this platform's UI dispatcher: on Android the shared
             // ViewModel used to reach for Dispatchers.Main itself, which a platform-neutral module cannot do.
@@ -533,6 +536,7 @@ internal class AndroidPayanamNavHostScreens(
             },
             onNavigateBack = { nav.goBack() },
             onTaskSaved = { nav.goBack() },
+            startAsRecurring = startAsRecurring,
         )
     }
 
