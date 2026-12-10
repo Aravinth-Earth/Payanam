@@ -4,14 +4,17 @@ package io.payanam.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import io.payanam.core.ui.theme.LifeDimensionColors
+import io.payanam.core.ui.theme.PayanamDarkColorScheme
 import io.payanam.core.ui.theme.PayanamDarkPrimary
 import io.payanam.core.ui.theme.PayanamDarkSecondary
 import io.payanam.core.ui.theme.PayanamDarkTertiary
+import io.payanam.core.ui.theme.PayanamLightColorScheme
 import io.payanam.core.ui.theme.PayanamLightPrimary
 import io.payanam.core.ui.theme.PayanamLightSecondary
 import io.payanam.core.ui.theme.PayanamLightTertiary
 import io.payanam.core.ui.theme.StatusColors
 import io.payanam.core.ui.theme.scoreColor
+import io.payanam.core.ui.theme.scoreTextColor
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -61,6 +64,27 @@ class ColorContrastVerificationTest {
 
         backgrounds.forEach { (name, background) ->
             assertAccessibleTextContrast(name, background)
+        }
+    }
+
+    // Task cards paint on surfaceContainerLow, so that is the surface the score text must clear.
+    @Test
+    fun `score text colors keep text contrast in both themes`() {
+        val bands = listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f)
+        val lightSurface = PayanamLightColorScheme.surfaceContainerLow
+        val darkSurface = PayanamDarkColorScheme.surfaceContainerLow
+
+        bands.forEach { score ->
+            val lightRatio = contrastRatio(scoreTextColor(score, darkTheme = false), lightSurface)
+            assertTrue(
+                "score=$score light theme text contrast $lightRatio",
+                lightRatio >= MIN_TEXT_CONTRAST_RATIO,
+            )
+            val darkRatio = contrastRatio(scoreTextColor(score, darkTheme = true), darkSurface)
+            assertTrue(
+                "score=$score dark theme text contrast $darkRatio",
+                darkRatio >= MIN_TEXT_CONTRAST_RATIO,
+            )
         }
     }
 

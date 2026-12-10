@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.payanam.core.ui.lenses.taggedDimensionLine
@@ -580,6 +581,7 @@ private fun ModuleSections(
                 val plannedMap = summary?.plannedTasksByDimension ?: emptyMap()
                 val completedMap = summary?.completedTasksByDimension ?: emptyMap()
                 val missedMap = summary?.missedTasksByDimension ?: emptyMap()
+                val darkTheme = MaterialTheme.colorScheme.surfaceContainerLow.luminance() < 0.5f
                 dimensionIds.forEach { id ->
                     val label = appPrefs.labelForDimensionId(id)
                         ?: appPrefs.labelForDimension(id, null)
@@ -591,7 +593,14 @@ private fun ModuleSections(
                     val completedByDimension = completedMap[id] ?: 0
                     val missedByDimension = missedMap[id] ?: 0
                     val line = strings.locTaggedTitle.formatArgs(label, strings.locCompletedTasksRatio.formatArgs(completedByDimension, plannedByDimension))
-                    Text(text = taggedDimensionLine(line = line, dimensionLabel = label, dimensionColor = color))
+                    Text(
+                        text = taggedDimensionLine(
+                            line = line,
+                            dimensionLabel = label,
+                            dimensionColor = color,
+                            darkTheme = darkTheme,
+                        ),
+                    )
                     Text(strings.locLensMissedTasksLine.formatArgs(missedByDimension))
                 }
             }

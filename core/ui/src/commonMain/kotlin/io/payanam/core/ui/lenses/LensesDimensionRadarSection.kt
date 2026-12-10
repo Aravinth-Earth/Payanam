@@ -4,14 +4,6 @@
 
 package io.payanam.core.ui.lenses
 
-import io.payanam.core.ui.text.LocalUiStrings
-import io.payanam.core.ui.text.formatArgs
-import io.payanam.shared.logging.AppLogger
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.AnnotatedString
-import io.payanam.presentation.scoring.ScoreMetricColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -36,12 +28,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.payanam.core.ui.preferences.LocalAppPreferences
 import io.payanam.core.ui.preferences.labelForDimensionId
+import io.payanam.core.ui.text.LocalUiStrings
+import io.payanam.core.ui.text.formatArgs
 import io.payanam.presentation.lenses.RadarAxis
+import io.payanam.presentation.scoring.ScoreMetricColumn
+import io.payanam.shared.logging.AppLogger
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
@@ -107,7 +108,10 @@ fun LensDimensionRadarSection(
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+private fun LegendDot(
+    color: Color,
+    label: String,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(
             modifier =
@@ -144,8 +148,16 @@ private fun RadarCanvas(
     // dashed = running avg. The matrix toggle between them must not change
     // what the radar plots.
     val radarMetric =
-        if (selectedMetric == ScoreMetricColumn.RUNNING_AVG) ScoreMetricColumn.SCORE
-        else selectedMetric
+        if (selectedMetric == ScoreMetricColumn.RUNNING_AVG) {
+            ScoreMetricColumn.SCORE
+        } else {
+            selectedMetric
+        }
+    // Grid and spokes derive from the scheme outline so they stay subordinate to the labels on either theme.
+    val colorScheme = MaterialTheme.colorScheme
+    val gridLineColor = lerp(colorScheme.surface, colorScheme.outlineVariant, 0.6f)
+    val spokeLineColor = lerp(colorScheme.surface, colorScheme.outlineVariant, 0.4f)
+    val axisLabelColor = colorScheme.onSurfaceVariant
     Canvas(modifier = modifier.height(230.dp)) {
         if (axes.isEmpty()) return@Canvas
         val cx = size.width / 2f
@@ -169,6 +181,7 @@ private fun RadarCanvas(
         val signedMetric =
             radarMetric == ScoreMetricColumn.PROGRESS ||
                 radarMetric == ScoreMetricColumn.STREAK_NET
+
         /**
          * Normalized radius for a metric value (signed metrics center at 0).
          */
@@ -176,10 +189,14 @@ private fun RadarCanvas(
             val n = ((v ?: 0.0) / scaleMax).coerceIn(-1.0, 1.0)
             return (if (signedMetric) n else n * 2.0 - 1.0).toFloat()
         }
+
         /**
          * Canvas point for an axis index at a normalized value.
          */
-        fun point(index: Int, value: Float): Offset {
+        fun point(
+            index: Int,
+            value: Float,
+        ): Offset {
             val angle = -Math.PI / 2 + angleStep * index
             val r = radius * (0.5f + value * 0.5f).coerceIn(0.05f, 1.0f)
             return Offset(cx + (cos(angle) * r).toFloat(), cy + (sin(angle) * r).toFloat())
@@ -195,7 +212,7 @@ private fun RadarCanvas(
             ringPath.close()
             drawPath(
                 path = ringPath,
-                color = Color.White.copy(alpha = 0.08f),
+                color = gridLineColor,
                 style = Stroke(width = 1f),
             )
         }
@@ -204,7 +221,7 @@ private fun RadarCanvas(
         displayAxes.forEachIndexed { i, axis ->
             val p = point(i, 1f)
             drawLine(
-                color = Color.White.copy(alpha = 0.06f),
+                color = spokeLineColor,
                 start = Offset(cx, cy),
                 end = p,
                 strokeWidth = 1f,
@@ -214,7 +231,7 @@ private fun RadarCanvas(
             val laidOut =
                 textMeasurer.measure(
                     text = AnnotatedString(label.take(10)),
-                    style = TextStyle(color = Color.White, fontSize = 9.sp),
+                    style = TextStyle(color = axisLabelColor, fontSize = 9.sp),
                 )
             drawText(
                 textLayoutResult = laidOut,
@@ -226,10 +243,8 @@ private fun RadarCanvas(
             )
         }
 
-        // Running avg polygon (dashed) — ONLY when the selected metric has a
-        // meaningful average (Score / Running avg). Progress and streaks have
-        // no average in the model, so showing a fixed second polygon would
-        // be misleading — today-only for those.
+        // Running-avg polygon (dashed), only for metrics that have an average;
+        // progress and streaks are today-only to avoid a misleading fixed line.
         if (hasAverageMetric(radarMetric)) {
             val avgPath = Path()
             displayAxes.forEachIndexed { i, axis ->
@@ -240,9 +255,25 @@ private fun RadarCanvas(
             drawPath(
                 path = avgPath,
                 color = AVG_COLOR.copy(alpha = 0.15f),
-                style = Stroke(width = 1.5f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
+                style =
+                    Stroke(
+                        width = 1.5f,
+                        pathEffect =
+                            androidx.compose.ui.graphics.PathEffect
+                                .dashPathEffect(floatArrayOf(8f, 6f)),
+                    ),
             )
-            drawPath(path = avgPath, color = AVG_COLOR, style = Stroke(width = 1.5f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
+            drawPath(
+                path = avgPath,
+                color = AVG_COLOR,
+                style =
+                    Stroke(
+                        width = 1.5f,
+                        pathEffect =
+                            androidx.compose.ui.graphics.PathEffect
+                                .dashPathEffect(floatArrayOf(8f, 6f)),
+                    ),
+            )
         }
 
         // Today polygon (solid)

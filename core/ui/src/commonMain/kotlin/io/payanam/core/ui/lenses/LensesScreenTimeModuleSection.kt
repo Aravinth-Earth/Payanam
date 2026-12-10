@@ -252,7 +252,7 @@ private fun LensTimeMetricsCard(
                     showLabel = false,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = title, fontWeight = FontWeight.SemiBold, color = accentColor)
+                Text(text = title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimeSplitChip(
