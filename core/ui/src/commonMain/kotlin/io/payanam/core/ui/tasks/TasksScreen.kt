@@ -331,7 +331,7 @@ fun TasksScreen(
             ) {
                 Icon(
                     Icons.Default.Add,
-                    contentDescription = strings.locAddTask,
+                    contentDescription = if (effectiveTabIndex == 0) strings.locAddHabit else strings.locAddTask,
                 )
             }
         },

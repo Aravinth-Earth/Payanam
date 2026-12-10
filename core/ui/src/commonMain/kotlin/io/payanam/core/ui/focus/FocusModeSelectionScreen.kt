@@ -3,7 +3,6 @@
 package io.payanam.core.ui.focus
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,6 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -166,7 +169,12 @@ private fun PresetCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelected() }
+            .selectable(
+                selected = isSelected,
+                onClick = onSelected,
+                role = Role.RadioButton,
+            )
+            .semantics(mergeDescendants = true) {}
             .then(
                 if (isSelected) {
                     Modifier.border(
@@ -193,10 +201,11 @@ private fun PresetCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Radio button
+            // The row owns the semantics; the radio glyph is decorative.
             RadioButton(
                 selected = isSelected,
-                onClick = { onSelected() },
+                onClick = null,
+                modifier = Modifier.clearAndSetSemantics {},
             )
             Spacer(modifier = Modifier.width(12.dp))
 

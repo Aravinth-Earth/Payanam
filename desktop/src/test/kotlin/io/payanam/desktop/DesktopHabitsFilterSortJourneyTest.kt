@@ -71,7 +71,7 @@ class DesktopHabitsFilterSortJourneyTest : DesktopAppJourneyHarness() {
     private fun DesktopComposeUiTest.createHabit(title: String) {
         onAllNodesWithText(PayanamTab.Habits.title(strings)).onFirst().performClick()
         waitForIdle()
-        onNodeWithContentDescription(strings.locAddTask).performClick()
+        onNodeWithContentDescription(strings.locAddHabit).performClick()
         awaitNodeWithText(strings.locSaveTask)
         onAllNodes(hasSetTextAction()).onFirst().performTextInput(title)
         onAllNodesWithText(strings.locRecurring).onFirst().performClick()

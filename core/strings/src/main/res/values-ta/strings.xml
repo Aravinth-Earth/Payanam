@@ -247,6 +247,7 @@
     <string name="loc_add_details">விவரங்களைச் சேர்...</string>
     <string name="loc_add_note">குறிப்பைச் சேர்</string>
     <string name="loc_add_task">பணியைச் சேர்</string>
+    <string name="loc_add_habit">பழக்கங்களைச் சேர்</string>
     <string name="loc_add_time_entry">நேரப் பதிவு சேர்</string>
     <string name="loc_additional_notes_optional">கூடுதல் குறிப்புகள் விருப்பமானது</string>
     <string name="loc_additional_properties">கூடுதல் பண்புகள்</string>

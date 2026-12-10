@@ -61,7 +61,7 @@ class DesktopHabitsJourneyTest : DesktopAppJourneyHarness() {
             frame("00-habits-empty", "the Habits screen with no habits yet", copy = strings.locNoHabitsYet)
 
             // ---- 2. CREATE: FAB -> AddTaskScreen -> title -> Recurring -> Daily -> Save ----------
-            onNodeWithContentDescription(strings.locAddTask).performClick()
+            onNodeWithContentDescription(strings.locAddHabit).performClick()
             awaitNodeWithText(strings.locSaveTask)
             // The title is the FIRST editable field on the screen, so it is addressed by its action rather
             // than by a label that a second field could also carry.

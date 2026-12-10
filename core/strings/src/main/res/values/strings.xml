@@ -247,6 +247,7 @@
     <string name="loc_add_details">Add details...</string>
     <string name="loc_add_note">Add Note</string>
     <string name="loc_add_task">Add Task</string>
+    <string name="loc_add_habit">Add habit</string>
     <string name="loc_add_time_entry">Add Time Entry</string>
     <string name="loc_additional_notes_optional">Additional Notes Optional</string>
     <string name="loc_additional_properties">Additional Properties</string>

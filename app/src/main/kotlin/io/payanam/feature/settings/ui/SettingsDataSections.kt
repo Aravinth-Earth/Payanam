@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Storage
@@ -33,6 +34,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -266,12 +270,21 @@ internal fun AboutSettingsContent(
             // Auto-download opt-in + check button
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .toggleable(
+                        value = uiState.autoDownloadEnabled,
+                        enabled = !uiState.isCheckingForUpdate,
+                        role = Role.Checkbox,
+                        onValueChange = onAutoDownloadToggled,
+                    ),
             ) {
                 Checkbox(
                     checked = uiState.autoDownloadEnabled,
-                    onCheckedChange = { onAutoDownloadToggled(it) },
+                    onCheckedChange = null,
                     enabled = !uiState.isCheckingForUpdate,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -282,12 +295,21 @@ internal fun AboutSettingsContent(
             }
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .toggleable(
+                        value = uiState.promptInstallEnabled,
+                        enabled = uiState.autoDownloadEnabled && !uiState.isCheckingForUpdate,
+                        role = Role.Checkbox,
+                        onValueChange = onPromptInstallToggled,
+                    ),
             ) {
                 Checkbox(
                     checked = uiState.promptInstallEnabled,
-                    onCheckedChange = { onPromptInstallToggled(it) },
+                    onCheckedChange = null,
                     enabled = uiState.autoDownloadEnabled && !uiState.isCheckingForUpdate,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -298,12 +320,21 @@ internal fun AboutSettingsContent(
             }
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .toggleable(
+                        value = uiState.wifiOnlyEnabled,
+                        enabled = !uiState.isCheckingForUpdate,
+                        role = Role.Checkbox,
+                        onValueChange = onWifiOnlyToggled,
+                    ),
             ) {
                 Checkbox(
                     checked = uiState.wifiOnlyEnabled,
-                    onCheckedChange = { onWifiOnlyToggled(it) },
+                    onCheckedChange = null,
                     enabled = !uiState.isCheckingForUpdate,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -314,12 +345,21 @@ internal fun AboutSettingsContent(
             }
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .toggleable(
+                        value = uiState.autoCheckEnabled,
+                        enabled = !uiState.isCheckingForUpdate,
+                        role = Role.Checkbox,
+                        onValueChange = onAutoCheckToggled,
+                    ),
             ) {
                 Checkbox(
                     checked = uiState.autoCheckEnabled,
-                    onCheckedChange = { onAutoCheckToggled(it) },
+                    onCheckedChange = null,
                     enabled = !uiState.isCheckingForUpdate,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
