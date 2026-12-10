@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
@@ -99,10 +100,10 @@ class DesktopShellGraphProbeTest {
         // 2. The bottom bar carries a real item for the target tab. `assertExists` rather than
         //    `assertIsDisplayed`: seven items can overflow the test window, and a scrolled-off item is
         //    still a correct bar.
-        composeRule.onNodeWithText(notesLabel).assertExists()
+        composeRule.onNodeWithContentDescription(notesLabel).assertExists()
 
         // 3. The tap switches destination - the body that composes changes, AND the library logs the route.
-        composeRule.onNodeWithText(notesLabel).performClick()
+        composeRule.onNodeWithContentDescription(notesLabel).performClick()
         composeRule.waitForIdle()
 
         assertThat(composedRoutes.last()).isEqualTo(PayanamTab.Notes.route)

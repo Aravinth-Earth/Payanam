@@ -3,6 +3,7 @@
 package io.payanam.core.ui.focus
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,7 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -166,15 +169,16 @@ private fun PresetCard(
     onSelected: () -> Unit,
 ) {
     val strings = LocalUiStrings.current
+    val title = when (preset) {
+        FocusModePreset.SIMPLE_TIME_HABITS -> strings.presetSimpleTimeHabits
+        FocusModePreset.SIMPLE_JOURNAL -> strings.presetSimpleJournal
+        FocusModePreset.SIMPLE_TASKS -> strings.presetSimpleTasks
+        FocusModePreset.FULL_SUITE -> strings.presetFullSuite
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(
-                selected = isSelected,
-                onClick = onSelected,
-                role = Role.RadioButton,
-            )
-            .semantics(mergeDescendants = true) {}
+            .clickable(onClick = onSelected)
             .then(
                 if (isSelected) {
                     Modifier.border(
@@ -201,23 +205,28 @@ private fun PresetCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The row owns the semantics; the radio glyph is decorative.
+            // The radio carries the name and the selected state; the card's clickable is a second
+            // focus stop kept only for the wider tap area.
             RadioButton(
                 selected = isSelected,
-                onClick = null,
-                modifier = Modifier.clearAndSetSemantics {},
+                onClick = { onSelected() },
+                modifier =
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = title
+                        role = Role.RadioButton
+                        selected = isSelected
+                        onClick {
+                            onSelected()
+                            true
+                        }
+                    },
             )
             Spacer(modifier = Modifier.width(12.dp))
 
             // Text content
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = when (preset) {
-                            FocusModePreset.SIMPLE_TIME_HABITS -> strings.presetSimpleTimeHabits
-                            FocusModePreset.SIMPLE_JOURNAL -> strings.presetSimpleJournal
-                            FocusModePreset.SIMPLE_TASKS -> strings.presetSimpleTasks
-                            FocusModePreset.FULL_SUITE -> strings.presetFullSuite
-                        },
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isSelected) {

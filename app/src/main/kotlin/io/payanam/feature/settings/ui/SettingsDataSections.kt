@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -268,11 +269,12 @@ internal fun AboutSettingsContent(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Auto-download opt-in + check button
+            val autoDownloadLabel = stringResource(id = R.string.settings_update_auto_download)
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {}
+                    .semantics { contentDescription = autoDownloadLabel }
                     .toggleable(
                         value = uiState.autoDownloadEnabled,
                         enabled = !uiState.isCheckingForUpdate,
@@ -288,16 +290,17 @@ internal fun AboutSettingsContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(id = R.string.settings_update_auto_download),
+                    text = autoDownloadLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
             }
+            val promptInstallLabel = stringResource(id = R.string.settings_update_prompt_install)
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {}
+                    .semantics { contentDescription = promptInstallLabel }
                     .toggleable(
                         value = uiState.promptInstallEnabled,
                         enabled = uiState.autoDownloadEnabled && !uiState.isCheckingForUpdate,
@@ -313,16 +316,17 @@ internal fun AboutSettingsContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(id = R.string.settings_update_prompt_install),
+                    text = promptInstallLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
             }
+            val wifiOnlyLabel = stringResource(id = R.string.settings_update_wifi_only)
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {}
+                    .semantics { contentDescription = wifiOnlyLabel }
                     .toggleable(
                         value = uiState.wifiOnlyEnabled,
                         enabled = !uiState.isCheckingForUpdate,
@@ -338,16 +342,17 @@ internal fun AboutSettingsContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(id = R.string.settings_update_wifi_only),
+                    text = wifiOnlyLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
             }
+            val autoCheckLabel = stringResource(id = R.string.settings_update_auto_check)
             Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {}
+                    .semantics { contentDescription = autoCheckLabel }
                     .toggleable(
                         value = uiState.autoCheckEnabled,
                         enabled = !uiState.isCheckingForUpdate,
@@ -363,7 +368,7 @@ internal fun AboutSettingsContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(id = R.string.settings_update_auto_check),
+                    text = autoCheckLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
