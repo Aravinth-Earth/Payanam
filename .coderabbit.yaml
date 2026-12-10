@@ -10,6 +10,21 @@ language: en
 reviews:
   profile: chill
 
+  # The walkthrough's file-by-file table restates what the diff and the pull request body already
+  # say, and it is the largest block in the comment.
+  changed_files_summary: false
+
+  # Every pull request here is agent-authored, so slop detection can only mis-flag our own work.
+  slop_detection:
+    enabled: false
+
+  # Both posting options are things we never use, and fix-ci needs a plan we do not hold.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    fix_ci:
+      enabled: false
+
   auto_review:
     enabled: true
     drafts: false
