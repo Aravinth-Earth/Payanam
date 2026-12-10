@@ -43,7 +43,7 @@ class DayViewModel(
     private val logger = AppLogger.current
 
     // Mutated from the caller's thread, the debounced save coroutine's finally, and dispose().
-    private val pendingJournalSaves = ConcurrentHashMap<JournalResponseKey, Job>()
+    private val pendingJournalSaves = ConcurrentHashMap<JournalResponseId, Job>()
 
     private val _uiState = MutableStateFlow(DayUiState())
     val uiState: StateFlow<DayUiState> = _uiState.asStateFlow()
@@ -51,13 +51,6 @@ class DayViewModel(
     private val displayDateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
     private val isoDateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
     private val journalSaveDebounceMillis = 500L
-
-    private data class JournalResponseKey(
-        val dateString: String,
-        val scope: String,
-        val dimensionKey: String?,
-        val promptKey: String,
-    )
 
     init {
         loadDayData()
@@ -236,8 +229,8 @@ class DayViewModel(
         val selectedDateAtQueue = _uiState.value.selectedDate
         val dateString = sourceDate.format(isoDateFormatter)
         val key =
-            JournalResponseKey(
-                dateString = dateString,
+            JournalResponseId(
+                date = sourceDate,
                 scope = responseScope,
                 dimensionKey = dimensionKey,
                 promptKey = promptKey,
@@ -273,7 +266,7 @@ class DayViewModel(
                     )
                 } finally {
                     pendingJournalSaves.remove(key)
-                    val stillPendingForSourceDate = pendingJournalSaves.keys.any { it.dateString == dateString }
+                    val stillPendingForSourceDate = pendingJournalSaves.keys.any { it.date == sourceDate }
                     _uiState.update { state ->
                         val pendingDates =
                             if (stillPendingForSourceDate) {
@@ -296,6 +289,7 @@ class DayViewModel(
         promptKey: String,
         response: String,
     ) {
+        val responseId = JournalResponseId(sourceDate, responseScope, dimensionKey, promptKey)
         try {
             logger.d(
                 "DayViewModel.saveJournalResponse",
@@ -342,7 +336,7 @@ class DayViewModel(
             _uiState.update { state ->
                 state.copy(
                     lastSavedJournalDate = sourceDate,
-                    journalSaveFailedDates = state.journalSaveFailedDates - sourceDate,
+                    journalSaveFailures = state.journalSaveFailures - responseId,
                 )
             }
             logger.d(
@@ -360,7 +354,7 @@ class DayViewModel(
         } catch (e: Exception) {
             logger.e("DayViewModel.saveJournalResponse", "Failed to save response", e)
             _uiState.update { state ->
-                state.copy(journalSaveFailedDates = state.journalSaveFailedDates + sourceDate)
+                state.copy(journalSaveFailures = state.journalSaveFailures + responseId)
             }
         }
     }

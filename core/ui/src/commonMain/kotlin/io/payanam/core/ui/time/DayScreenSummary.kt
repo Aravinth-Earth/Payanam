@@ -58,10 +58,10 @@ fun SummaryTabContent(
     val statusDateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val selectedDate = uiState.selectedDate
     val isSavingSelectedDate = uiState.pendingJournalSaveDates.contains(selectedDate)
-    // Saved needs the latest save for this date to have succeeded, so a later failure hides the line.
+    // Saved needs a success for this date and no response left failed; any failure hides the line.
     val hasSavedSelectedDate =
         uiState.lastSavedJournalDate == selectedDate &&
-            !uiState.journalSaveFailedDates.contains(selectedDate)
+            uiState.journalSaveFailures.none { it.date == selectedDate }
     Column(
         modifier = Modifier
             .fillMaxSize()
