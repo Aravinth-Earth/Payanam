@@ -131,33 +131,54 @@ fun scoreTextColor(
         }
     }
 
-/** A dimension colour blended toward black or white until it clears 4.6:1 on surfaceContainerHighest. */
+/**
+ * A dimension colour blended toward black or white until it clears 4.6:1 on the worst surface it can be
+ * painted on: `surfaceVariant` at 70% over `surface` (how ModuleCard paints) and `surfaceContainerHighest`.
+ */
 fun dimensionTextColor(
     color: Color,
     darkTheme: Boolean,
 ): Color {
-    val surfaceLuminance =
-        (if (darkTheme) PayanamDarkColorScheme else PayanamLightColorScheme)
-            .surfaceContainerHighest
-            .luminance()
-    if (contrastAgainst(surfaceLuminance, color.luminance()) >= MIN_TEXT_CONTRAST) return color
+    val scheme = if (darkTheme) PayanamDarkColorScheme else PayanamLightColorScheme
+    val moduleCardLuminance =
+        compositeOver(scheme.surfaceVariant, scheme.surface, MODULE_CARD_VARIANT_ALPHA).luminance()
+    val containerLuminance = scheme.surfaceContainerHighest.luminance()
     val target = if (darkTheme) Color.White else Color.Black
     var candidate = color
-    for (step in 1..TEXT_CONTRAST_STEPS) {
-        val fraction = step / TEXT_CONTRAST_STEPS.toFloat()
-        candidate =
-            Color(
-                red = color.red + (target.red - color.red) * fraction,
-                green = color.green + (target.green - color.green) * fraction,
-                blue = color.blue + (target.blue - color.blue) * fraction,
-                alpha = color.alpha,
-            )
-        if (contrastAgainst(surfaceLuminance, candidate.luminance()) >= MIN_TEXT_CONTRAST) {
-            return candidate
+    for (step in 0..TEXT_CONTRAST_STEPS) {
+        if (step > 0) {
+            val fraction = step / TEXT_CONTRAST_STEPS.toFloat()
+            candidate =
+                Color(
+                    red = color.red + (target.red - color.red) * fraction,
+                    green = color.green + (target.green - color.green) * fraction,
+                    blue = color.blue + (target.blue - color.blue) * fraction,
+                    alpha = color.alpha,
+                )
         }
+        val candidateLuminance = candidate.luminance()
+        val worstContrast =
+            min(
+                contrastAgainst(moduleCardLuminance, candidateLuminance),
+                contrastAgainst(containerLuminance, candidateLuminance),
+            )
+        if (worstContrast >= MIN_TEXT_CONTRAST) return candidate
     }
     return candidate
 }
+
+/** [foreground] drawn at [alpha] over [background], as the card surfaces composite on screen. */
+private fun compositeOver(
+    foreground: Color,
+    background: Color,
+    alpha: Float,
+): Color =
+    Color(
+        red = foreground.red * alpha + background.red * (1f - alpha),
+        green = foreground.green * alpha + background.green * (1f - alpha),
+        blue = foreground.blue * alpha + background.blue * (1f - alpha),
+        alpha = 1f,
+    )
 
 private fun contrastAgainst(
     first: Float,
@@ -167,3 +188,5 @@ private fun contrastAgainst(
 private const val MIN_TEXT_CONTRAST = 4.6f
 
 private const val TEXT_CONTRAST_STEPS = 16
+
+private const val MODULE_CARD_VARIANT_ALPHA = 0.7f
