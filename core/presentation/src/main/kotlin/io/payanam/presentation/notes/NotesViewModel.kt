@@ -33,9 +33,12 @@ data class NotesScreenUiState(
     val searchQuery: String = "",
     val selectedDimensionId: String? = null,
     val isLoading: Boolean = true,
-    /** Set by a failed read; [error] carries its reason. A write failure never sets it. */
+    /** Set by a failed read only; a successful read is the only thing that clears it. */
     val loadFailed: Boolean = false,
+    /** Snackbar text for the most recent failed write. */
     val error: String? = null,
+    /** Bumped on every failed write, so an identical message still raises a fresh snackbar. */
+    val errorEventId: Long = 0,
 )
 
 /**
@@ -88,6 +91,7 @@ class NotesViewModel(
                             noteTagsById = noteTagsById,
                             isLoading = false,
                             loadFailed = false,
+                            error = null,
                         )
                     }
                 }
@@ -133,13 +137,13 @@ class NotesViewModel(
         query: String,
         dimensionId: String?,
     ): List<Note> {
-        // Normalised once, as the Tasks and Habits search fields do, so a trailing space still matches.
-        val normalizedQuery = query.trim().lowercase()
+        // Trimmed once, as the Tasks and Habits search fields do; `ignoreCase` folds Unicode for both sides.
+        val trimmedQuery = query.trim()
         return notes.filter { note ->
             val matchesQuery =
-                normalizedQuery.isEmpty() ||
-                    note.title.lowercase().contains(normalizedQuery) ||
-                    note.details?.lowercase()?.contains(normalizedQuery) == true
+                trimmedQuery.isEmpty() ||
+                    note.title.contains(trimmedQuery, ignoreCase = true) ||
+                    note.details?.contains(trimmedQuery, ignoreCase = true) == true
             val selectedCanonicalId = DimensionTaxonomyCatalog.fromCanonicalId(dimensionId)?.id
             val noteCanonicalId = DimensionTaxonomyCatalog.fromCanonicalId(note.dimensionId)?.id
             val matchesDimension =
@@ -185,7 +189,9 @@ class NotesViewModel(
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.createNote", "Error creating note", e)
-                _uiState.update { it.copy(loadFailed = false, error = e.message) }
+                _uiState.update { state ->
+                    state.copy(error = e.message, errorEventId = state.errorEventId + 1L)
+                }
             }
         }
     }
@@ -226,7 +232,9 @@ class NotesViewModel(
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.updateNote", "Error updating note", e, mapOf("noteId" to noteId))
-                _uiState.update { it.copy(loadFailed = false, error = e.message) }
+                _uiState.update { state ->
+                    state.copy(error = e.message, errorEventId = state.errorEventId + 1L)
+                }
             }
         }
     }
@@ -245,7 +253,9 @@ class NotesViewModel(
                 throw e
             } catch (e: Exception) {
                 logger.e("NotesViewModel.deleteNote", "Error deleting note", e, mapOf("noteId" to noteId))
-                _uiState.update { it.copy(loadFailed = false, error = e.message) }
+                _uiState.update { state ->
+                    state.copy(error = e.message, errorEventId = state.errorEventId + 1L)
+                }
             }
         }
     }
