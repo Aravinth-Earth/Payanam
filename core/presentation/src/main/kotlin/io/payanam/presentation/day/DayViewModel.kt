@@ -339,7 +339,12 @@ class DayViewModel(
                 )
 
             journalRepository.upsertResponse(responseEntity)
-            _uiState.update { state -> state.copy(lastSavedJournalDate = sourceDate) }
+            _uiState.update { state ->
+                state.copy(
+                    lastSavedJournalDate = sourceDate,
+                    journalSaveFailedDates = state.journalSaveFailedDates - sourceDate,
+                )
+            }
             logger.d(
                 "DayViewModel.saveJournalResponse",
                 "Saved response",
@@ -354,6 +359,9 @@ class DayViewModel(
             throw e
         } catch (e: Exception) {
             logger.e("DayViewModel.saveJournalResponse", "Failed to save response", e)
+            _uiState.update { state ->
+                state.copy(journalSaveFailedDates = state.journalSaveFailedDates + sourceDate)
+            }
         }
     }
 
