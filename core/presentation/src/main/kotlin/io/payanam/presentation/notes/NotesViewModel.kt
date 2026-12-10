@@ -265,7 +265,7 @@ class NotesViewModel(
         _uiState.update { it.copy(error = null) }
     }
 
-    /** Releases the coroutine scope this ViewModel created; a no-op when the caller passed its own. */
+    /** Cancels the coroutine scope this ViewModel holds: the one it created by default, else the caller's. */
     fun dispose() {
         scope.cancel()
     }

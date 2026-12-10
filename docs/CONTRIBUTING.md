@@ -1,5 +1,5 @@
 # Contributing to Payanam
-Last Updated: 2026-12-01
+Last Updated: 2026-12-11
 
 Payanam is a local-first, FOSS (AGPL-3.0) project. Contributions are welcome — this
 guide keeps the codebase consistent and the quality gates green for everyone.
@@ -115,7 +115,7 @@ Each segment must be `0`–`999`. `versionCode` packs them as three-digit fields
 ### Release checklist
 
 1. All intended work is merged to `dev` and green.
-2. Open `dev → main` and merge.
+2. Open a `dev → main` pull request titled `Release x.y.z` and merge it — CodeRabbit skips reviews whose title contains `Release`.
 3. On `main`: `./gradlew bumpVersion -Pto=x.y.z`.
 4. On `main`: add `## [x.y.z] - YYYY-MM-DD` to `CHANGELOG.md` (English and Tamil) and `fastlane/metadata/android/{en-US,ta-IN}/changelogs/<versionCode>.txt`.
 5. Commit `Release x.y.z` on `main` and push.

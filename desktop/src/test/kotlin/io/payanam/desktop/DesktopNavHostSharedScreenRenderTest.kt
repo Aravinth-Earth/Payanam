@@ -2,13 +2,18 @@
 //  SPDX-License-Identifier: AGPL-3.0-or-later
 package io.payanam.desktop
 
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import com.google.common.truth.Truth.assertThat
+import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.navigation.PayanamNavHost
 import io.payanam.core.ui.navigation.PayanamNavHostScreens
 import io.payanam.core.ui.navigation.PayanamRoutes
@@ -240,6 +245,16 @@ class DesktopNavHostSharedScreenRenderTest {
         assertEachDestinationRenders(wiredChildRoutes)
     }
 
+    @Test
+    fun `the add-task route seeds the task type on recurring before any input`() {
+        assertSeededTaskType(recurring = true)
+    }
+
+    @Test
+    fun `the add-task route without the recurring flag seeds the task type on one-time`() {
+        assertSeededTaskType(recurring = false)
+    }
+
     /**
      * The walk covers the whole wired surface, and says so out loud rather than leaving it to be believed.
      *
@@ -351,6 +366,30 @@ class DesktopNavHostSharedScreenRenderTest {
         composeRule.waitUntil(TIMEOUT_MILLIS) {
             destination.isPresent(composeRule)
         }
+    }
+
+    private fun assertSeededTaskType(recurring: Boolean) {
+        val screens = desktopNavHostScreens()
+        composeRule.setContent {
+            PayanamTheme(darkTheme = false) {
+                PayanamNavHost(
+                    screens = screens,
+                    language = UiLanguage.ENGLISH,
+                    minimalModeEnabled = false,
+                    landingRoute = PayanamRoutes.addTask(recurring),
+                    isLandingReady = true,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.waitUntil(TIMEOUT_MILLIS) {
+            composeRule.onAllNodesWithTag(TestTags.TaskAdd.TASK_TYPE_ONE_TIME).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag(TestTags.TaskAdd.TASK_TYPE_RECURRING).fetchSemanticsNodes().isNotEmpty()
+        }
+        val selectedTag = if (recurring) TestTags.TaskAdd.TASK_TYPE_RECURRING else TestTags.TaskAdd.TASK_TYPE_ONE_TIME
+        val otherTag = if (recurring) TestTags.TaskAdd.TASK_TYPE_ONE_TIME else TestTags.TaskAdd.TASK_TYPE_RECURRING
+        composeRule.onNodeWithTag(selectedTag).assertIsSelected()
+        composeRule.onNodeWithTag(otherTag).assertIsNotSelected()
     }
 
     /**
