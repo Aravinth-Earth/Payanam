@@ -396,7 +396,7 @@ class DesktopNavHostSharedScreenRenderTest {
             listOf(
                 // `locAddTask` -> "Add Task": `AddTaskScreen`'s top-bar title. Matched as TEXT on purpose -
                 // `TasksScreen` uses the same string as its FAB's contentDescription, never as text.
-                WiredDestination(PayanamRoutes.ADD_TASK, "addTask", CopiedBy.TEXT, strings.locAddTask),
+                WiredDestination(PayanamRoutes.addTask(false), "addTask", CopiedBy.TEXT, strings.locAddTask),
                 // `locTaskDetails` -> "Task Details": `TaskDetailScreen`'s title, rendered above its loading
                 // and not-found branches alike.
                 WiredDestination(

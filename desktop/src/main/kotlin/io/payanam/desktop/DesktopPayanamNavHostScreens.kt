@@ -450,9 +450,9 @@ internal class DesktopPayanamNavHostScreens(
         TasksScreen(
             viewModel = desktopRetained(onRelease = { it.dispose() }) { tasksViewModel() },
             mode = TasksScreenMode.TASKS_ONLY,
-            onNavigateToAddTask = {
+            onNavigateToAddTask = { startAsRecurring ->
                 logger.i("PayanamNavHost", "Navigating to add task")
-                nav.openAddTask()
+                nav.openAddTask(startAsRecurring)
             },
             onNavigateToTaskDetail = { taskId ->
                 logger.i("PayanamNavHost", "Navigating to task detail from Tasks", mapOf("taskId" to taskId))
@@ -471,9 +471,9 @@ internal class DesktopPayanamNavHostScreens(
         TasksScreen(
             viewModel = desktopRetained(onRelease = { it.dispose() }) { tasksViewModel() },
             mode = TasksScreenMode.HABITS_ONLY,
-            onNavigateToAddTask = {
+            onNavigateToAddTask = { startAsRecurring ->
                 logger.i("PayanamNavHost", "Navigating to add task from Habits")
-                nav.openAddTask()
+                nav.openAddTask(startAsRecurring)
             },
             onNavigateToTaskDetail = { taskId ->
                 logger.i("PayanamNavHost", "Navigating to task detail from Habits", mapOf("taskId" to taskId))
@@ -799,11 +799,15 @@ internal class DesktopPayanamNavHostScreens(
     private val settingsWriteScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Composable
-    override fun addTask(nav: PayanamNavActions) {
+    override fun addTask(
+        nav: PayanamNavActions,
+        startAsRecurring: Boolean,
+    ) {
         AddTaskScreen(
             viewModel = desktopRetained(onRelease = { it.dispose() }) { addTaskViewModel(resultDispatcher = Dispatchers.Main) },
             onNavigateBack = { nav.goBack() },
             onTaskSaved = { nav.goBack() },
+            startAsRecurring = startAsRecurring,
         )
     }
 
