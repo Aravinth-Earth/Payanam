@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Day-screen ViewModel: date navigation (never into the future) and the
@@ -44,6 +45,12 @@ class DayViewModel(
 
     // Mutated from the caller's thread, the debounced save coroutine's finally, and dispose().
     private val pendingJournalSaves = ConcurrentHashMap<JournalResponseId, Job>()
+
+    // Ownership token per response: only the job holding the current token may clear that
+    // response's pending and failure state. Token and uiState change together under this lock.
+    private val journalSaveLock = Any()
+    private val journalSaveTokens = ConcurrentHashMap<JournalResponseId, Long>()
+    private val journalSaveTokenSeq = AtomicLong()
 
     private val _uiState = MutableStateFlow(DayUiState())
     val uiState: StateFlow<DayUiState> = _uiState.asStateFlow()
@@ -236,10 +243,16 @@ class DayViewModel(
                 promptKey = promptKey,
             )
 
-        pendingJournalSaves.remove(key)?.cancel()
-        _uiState.update { state ->
-            state.copy(pendingJournalSaveDates = state.pendingJournalSaveDates + sourceDate)
+        // The token is claimed before the older job is cancelled, so a cancelled job's cleanup
+        // sees a newer owner and leaves the pending state alone.
+        val token = journalSaveTokenSeq.incrementAndGet()
+        synchronized(journalSaveLock) {
+            journalSaveTokens[key] = token
+            _uiState.update { state ->
+                state.copy(pendingJournalSaveDates = state.pendingJournalSaveDates + sourceDate)
+            }
         }
+        pendingJournalSaves.remove(key)?.cancel()
         logger.d(
             "DayViewModel.scheduleJournalResponseSave",
             "Queued journal response save",
@@ -263,23 +276,43 @@ class DayViewModel(
                         dimensionKey = dimensionKey,
                         promptKey = promptKey,
                         response = response,
+                        token = token,
                     )
                 } finally {
-                    pendingJournalSaves.remove(key)
-                    val stillPendingForSourceDate = pendingJournalSaves.keys.any { it.date == sourceDate }
-                    _uiState.update { state ->
-                        val pendingDates =
-                            if (stillPendingForSourceDate) {
-                                state.pendingJournalSaveDates
-                            } else {
-                                state.pendingJournalSaveDates - sourceDate
-                            }
-                        state.copy(pendingJournalSaveDates = pendingDates)
-                    }
+                    releaseJournalSave(key, token, sourceDate)
                 }
             }
         pendingJournalSaves[key] = saveJob
     }
+
+    // Only the current owner clears pending state; a superseded job leaves it to the replacement.
+    private fun releaseJournalSave(
+        key: JournalResponseId,
+        token: Long,
+        sourceDate: LocalDate,
+    ) {
+        synchronized(journalSaveLock) {
+            if (journalSaveTokens[key] == token) {
+                journalSaveTokens.remove(key)
+                pendingJournalSaves.remove(key)
+                val stillPendingForSourceDate = journalSaveTokens.keys.any { it.date == sourceDate }
+                _uiState.update { state ->
+                    val pendingDates =
+                        if (stillPendingForSourceDate) {
+                            state.pendingJournalSaveDates
+                        } else {
+                            state.pendingJournalSaveDates - sourceDate
+                        }
+                    state.copy(pendingJournalSaveDates = pendingDates)
+                }
+            }
+        }
+    }
+
+    private fun ownsJournalSave(
+        key: JournalResponseId,
+        token: Long,
+    ): Boolean = synchronized(journalSaveLock) { journalSaveTokens[key] == token }
 
     private suspend fun saveJournalResponse(
         sourceDate: LocalDate,
@@ -288,6 +321,7 @@ class DayViewModel(
         dimensionKey: String?,
         promptKey: String,
         response: String,
+        token: Long,
     ) {
         val responseId = JournalResponseId(sourceDate, responseScope, dimensionKey, promptKey)
         try {
@@ -333,10 +367,12 @@ class DayViewModel(
                 )
 
             journalRepository.upsertResponse(responseEntity)
+            val stillOwned = ownsJournalSave(responseId, token)
             _uiState.update { state ->
                 state.copy(
                     lastSavedJournalDate = sourceDate,
-                    journalSaveFailures = state.journalSaveFailures - responseId,
+                    journalSaveFailures =
+                        if (stillOwned) state.journalSaveFailures - responseId else state.journalSaveFailures,
                 )
             }
             logger.d(
@@ -353,8 +389,10 @@ class DayViewModel(
             throw e
         } catch (e: Exception) {
             logger.e("DayViewModel.saveJournalResponse", "Failed to save response", e)
-            _uiState.update { state ->
-                state.copy(journalSaveFailures = state.journalSaveFailures + responseId)
+            if (ownsJournalSave(responseId, token)) {
+                _uiState.update { state ->
+                    state.copy(journalSaveFailures = state.journalSaveFailures + responseId)
+                }
             }
         }
     }
@@ -433,6 +471,7 @@ class DayViewModel(
     fun dispose() {
         pendingJournalSaves.values.forEach { it.cancel() }
         pendingJournalSaves.clear()
+        synchronized(journalSaveLock) { journalSaveTokens.clear() }
         scope.cancel()
     }
 }
