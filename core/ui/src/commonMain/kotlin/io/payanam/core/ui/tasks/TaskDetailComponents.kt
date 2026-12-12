@@ -133,7 +133,7 @@ internal fun TaskDetailContent(
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = "${(score * 100).toInt()}%",
+                        text = "${String.format("%.0f", score * 100)}%",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary,

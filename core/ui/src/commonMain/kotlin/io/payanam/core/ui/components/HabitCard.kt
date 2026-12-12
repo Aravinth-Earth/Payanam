@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -51,6 +53,7 @@ import io.payanam.core.ui.preferences.colorForDimensionId
 import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.text.UiStrings
 import io.payanam.core.ui.theme.scoreColor
+import io.payanam.core.ui.theme.scoreTextColor
 import io.payanam.domain.model.Task
 import io.payanam.presentation.tasks.CheckmarkStatus
 import io.payanam.presentation.tasks.DayCheckmark
@@ -104,7 +107,10 @@ fun ScoreRing(
     strokeWidth: Dp = 3.dp, // Reduced from 4dp
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
+    // The arc is a fill and keeps the fill palette; only the number is text.
     val scoreColorValue = scoreColor(score.toFloat())
+    val scoreTextOnDark = MaterialTheme.colorScheme.surfaceContainerLow.luminance() < 0.5f
+    val scoreTextValue = scoreTextColor(score.toFloat(), darkTheme = scoreTextOnDark)
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center,
@@ -135,7 +141,7 @@ fun ScoreRing(
             text = "${(score.toFloat() * 100).toInt()}",
             style = MaterialTheme.typography.labelSmall, // Reduced from labelMedium
             fontWeight = FontWeight.Bold,
-            color = scoreColorValue,
+            color = scoreTextValue,
         )
     }
 }
@@ -317,7 +323,6 @@ fun CheckmarkPanel(
  * - Click on card to view details
  * - Click on checkmark to toggle (short mode) or edit
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HabitCard(
     task: Task,
@@ -347,14 +352,10 @@ fun HabitCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .combinedClickable(
-                        onClick = {
-                            logger.i("HabitCard", "Card clicked", mapOf("taskId" to task.id, "taskTitle" to task.title))
-                            onCardClick()
-                        },
-                        onLongClick = { }, // Could add multi-select later
-                    )
-                    .padding(horizontal = 3.dp, vertical = 3.dp),
+                    .clickable {
+                        logger.i("HabitCard", "Card clicked", mapOf("taskId" to task.id, "taskTitle" to task.title))
+                        onCardClick()
+                    }.padding(horizontal = 3.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Life dimension color bar indicator (Phase 4: use dimensionId)

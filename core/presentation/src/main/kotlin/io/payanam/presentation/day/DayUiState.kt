@@ -28,6 +28,18 @@ data class DayUiState(
     val dimensionResponses: Map<String, Map<String, String>> = emptyMap(),
     val pendingJournalSaveDates: Set<LocalDate> = emptySet(),
     val lastSavedJournalDate: LocalDate? = null,
+    // Responses whose last save failed; a success clears only its own entry.
+    val journalSaveFailures: Set<JournalResponseId> = emptySet(),
+)
+
+/**
+ * One journal response: its date plus the scope, dimension and prompt key it is saved under.
+ */
+data class JournalResponseId(
+    val date: LocalDate,
+    val scope: String,
+    val dimensionKey: String?,
+    val promptKey: String,
 )
 
 val OVERALL_JOURNAL_PROMPTS = JournalReflectionContracts.overallPrompts.map { it.key to it.prompt }

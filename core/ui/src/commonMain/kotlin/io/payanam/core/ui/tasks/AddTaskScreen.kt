@@ -89,6 +89,7 @@ fun AddTaskScreen(
     viewModel: AddTaskViewModel,
     onNavigateBack: () -> Unit = {},
     onTaskSaved: () -> Unit = {},
+    startAsRecurring: Boolean = false,
 ) {
     val strings = LocalUiStrings.current
     val tagSuggestions by viewModel.tagSuggestions.collectAsState()
@@ -131,13 +132,17 @@ fun AddTaskScreen(
         selectedDimensionLabel = dimensionOptions.firstOrNull { it.id == selectedDimensionId }?.label
             ?: selectedDimensionLabel
     }
-    var selectedDate by remember { mutableStateOf<LocalDate?>(LocalDate.now()) }
-    var selectedTime by remember { mutableStateOf<LocalTime?>(LocalTime.now().withSecond(0).withNano(0)) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(if (startAsRecurring) null else LocalDate.now()) }
+    var selectedTime by remember {
+        mutableStateOf<LocalTime?>(
+            if (startAsRecurring) LocalTime.of(9, 0) else LocalTime.now().withSecond(0).withNano(0),
+        )
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var notificationMode by remember { mutableStateOf("auto") } // auto | custom | off
     var customNotificationMinutes by remember { mutableStateOf("15") }
-    var recurrenceEnabled by remember { mutableStateOf(false) }
+    var recurrenceEnabled by remember { mutableStateOf(startAsRecurring) }
     var showRecurrenceDialog by remember { mutableStateOf(false) }
     var recurrenceRule by remember { mutableStateOf(Frequency.DAILY.serialize()) }
     val recurrenceDisplayName by remember {

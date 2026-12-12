@@ -433,7 +433,10 @@ class DesktopShellGraphProbeTest {
         }
 
         @Composable
-        override fun addTask(nav: PayanamNavActions) = body(ADD_TASK)
+        override fun addTask(
+            nav: PayanamNavActions,
+            startAsRecurring: Boolean,
+        ) = body(ADD_TASK)
 
         @Composable
         override fun taskDetail(

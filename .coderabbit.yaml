@@ -1,10 +1,83 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 #
-# Automatic reviews are OFF for this public repository: the free review allowance is shared across
-# every pull request, and a push should not spend it without being asked. Comment
-# `@coderabbitai review` on a pull request to run one, or set enabled: true to restore the default.
+# Reviews run automatically on pull requests into dev. Release merges into main are skipped by
+# title, because they are a roll-up of commits already reviewed on the way in.
+#
+# Automatic review lives here and only here: the CodeRabbit dashboard does not expose
+# reviews.auto_review for this repository, so a second copy would be a second source of truth.
 language: en
+
 reviews:
-  auto_review:
+  profile: chill
+
+  # The walkthrough's file-by-file table restates what the diff and the pull request body already
+  # say, and it is the largest block in the comment.
+  changed_files_summary: false
+
+  # Every pull request here is agent-authored, so slop detection can only mis-flag our own work.
+  slop_detection:
     enabled: false
+
+  # Both posting options are things we never use, and fix-ci needs a plan we do not hold.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    fix_ci:
+      enabled: false
+
+  auto_review:
+    enabled: true
     drafts: false
+    base_branches:
+      - "^dev$"
+    auto_pause_after_reviewed_commits: 3
+    ignore_title_keywords:
+      - "Release"
+
+  path_filters:
+    - "!output/**"
+    - "!build-logs/**"
+    - "!**/build/**"
+    - "!docs/images/**"
+    - "!**/generated/**"
+    - "!.opencode/**"
+    - "!.agents/**"
+
+  path_instructions:
+    - path: "app/src/main/**"
+      instructions: |
+        - Flag any direct android.util.Log call: the app logs through UnifiedLogger.
+        - User-facing text belongs in core/strings; a hardcoded UI string is a defect.
+        - A new source file without an SPDX header is a defect.
+    - path: "core/strings/**"
+      instructions: |
+        - Every key in values/strings.xml must also exist in values-ta/strings.xml.
+    - path: "**/*.kt"
+      instructions: |
+        - Comments must never exceed 3 consecutive lines, and must stay under 15% of a file over 100 lines.
+        - Flag comments carrying history, rejected alternatives or reasoning: those belong in the tracker, not the code.
+        - Flag internal tracker ids, item numbers or planning vocabulary in code or comments.
+    - path: ".maestro/**"
+      instructions: |
+        - These are user-journey flows. Flag a flow that needs pm clear or an OS app-op unless it says so.
+
+  tools:
+    detekt:
+      enabled: true
+      config_file: "config/detekt/detekt.yml"
+    markdownlint:
+      enabled: true
+    actionlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    shellcheck:
+      enabled: true
+
+  poem: false
+
+  pre_merge_checks:
+    title:
+      mode: warning
+    description:
+      mode: warning

@@ -102,8 +102,9 @@ fun NotesScreen(viewModel: NotesViewModel) {
             viewModel.setDimensionFilter(null)
         }
     }
-    // A failed write is reported over the list, never in place of it.
-    LaunchedEffect(uiState.error) {
+    // A failed read renders in place below; a failed write raises this snackbar over whatever is showing.
+    LaunchedEffect(uiState.errorEventId) {
+        if (uiState.errorEventId == 0L) return@LaunchedEffect
         val error = uiState.error ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(
             message = actionFailedMessageTemplate.replace(actionFailedReasonPlaceholder, error),
@@ -214,69 +215,71 @@ fun NotesScreen(viewModel: NotesViewModel) {
             Spacer(modifier = Modifier.height(8.dp))
 
             // Notes list
-            when {
-                uiState.isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
+            if (uiState.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
                 }
-
-                uiState.filteredNotes.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = strings.locNotesEmptyIcon,
-                                style = MaterialTheme.typography.displayLarge,
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text =
-                                    if (uiState.notes.isEmpty()) {
-                                        strings.locNoNotesYet
-                                    } else {
-                                        strings.locNoMatchingNotes
-                                    },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text =
-                                    if (uiState.notes.isEmpty()) {
-                                        strings.locTapAddFirstNote
-                                    } else {
-                                        strings.locTryAdjustingSearch
-                                    },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // A failed read keeps its Retry above the list; the search filter must never hide it.
+                    if (uiState.loadFailed) {
+                        NotesLoadFailure(onRetry = { viewModel.retryLoad() })
+                    }
+                    if (uiState.filteredNotes.isNotEmpty()) {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            contentPadding =
+                                androidx.compose.foundation.layout
+                                    .PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(
+                                items = uiState.filteredNotes,
+                                key = { note -> note.id },
+                            ) { note ->
+                                NoteCard(
+                                    note = note,
+                                    tags = uiState.noteTagsById[note.id].orEmpty(),
+                                    onClick = { showEditNoteDialog = note },
+                                )
+                            }
                         }
-                    }
-                }
-
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding =
-                            androidx.compose.foundation.layout
-                                .PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(
-                            items = uiState.filteredNotes,
-                            key = { note -> note.id },
-                        ) { note ->
-                            NoteCard(
-                                note = note,
-                                tags = uiState.noteTagsById[note.id].orEmpty(),
-                                onClick = { showEditNoteDialog = note },
-                            )
+                    } else if (!uiState.loadFailed || uiState.notes.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = strings.locNotesEmptyIcon,
+                                    style = MaterialTheme.typography.displayLarge,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text =
+                                        if (uiState.notes.isEmpty()) {
+                                            strings.locNoNotesYet
+                                        } else {
+                                            strings.locNoMatchingNotes
+                                        },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text =
+                                        if (uiState.notes.isEmpty()) {
+                                            strings.locTapAddFirstNote
+                                        } else {
+                                            strings.locTryAdjustingSearch
+                                        },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -317,6 +320,30 @@ fun NotesScreen(viewModel: NotesViewModel) {
             },
             onDismiss = { showEditNoteDialog = null },
         )
+    }
+}
+
+/** A failed read, reported where the list would be, with the retry that re-runs the load. */
+@Composable
+private fun NotesLoadFailure(onRetry: () -> Unit) {
+    val strings = LocalUiStrings.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = strings.locNotesLoadFailed,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRetry) {
+            Text(strings.locActionRetry)
+        }
     }
 }
 

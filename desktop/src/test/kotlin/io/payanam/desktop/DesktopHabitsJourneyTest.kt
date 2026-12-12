@@ -4,14 +4,18 @@ package io.payanam.desktop
 
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.navigation.PayanamTab
 import org.junit.Test
 
@@ -61,8 +65,12 @@ class DesktopHabitsJourneyTest : DesktopAppJourneyHarness() {
             frame("00-habits-empty", "the Habits screen with no habits yet", copy = strings.locNoHabitsYet)
 
             // ---- 2. CREATE: FAB -> AddTaskScreen -> title -> Recurring -> Daily -> Save ----------
-            onNodeWithContentDescription(strings.locAddTask).performClick()
+            onNodeWithContentDescription(strings.locAddHabit).performClick()
             awaitNodeWithText(strings.locSaveTask)
+            awaitNodeWithTag(TestTags.TaskAdd.TASK_TYPE_RECURRING)
+            awaitNodeWithTag(TestTags.TaskAdd.TASK_TYPE_ONE_TIME)
+            onNodeWithTag(TestTags.TaskAdd.TASK_TYPE_RECURRING).assertIsSelected()
+            onNodeWithTag(TestTags.TaskAdd.TASK_TYPE_ONE_TIME).assertIsNotSelected()
             // The title is the FIRST editable field on the screen, so it is addressed by its action rather
             // than by a label that a second field could also carry.
             onAllNodes(hasSetTextAction()).onFirst().performTextInput(HABIT_TITLE)

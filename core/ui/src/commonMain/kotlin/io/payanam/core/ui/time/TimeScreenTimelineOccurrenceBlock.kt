@@ -79,7 +79,7 @@ fun PastOccurrenceBlock(
     val displayStart = LocalTime.of(startMinutes / 60, startMinutes % 60).format(timeFormatter)
     val displayEnd = LocalTime.of((endMinutes.coerceAtMost(1439)) / 60, (endMinutes.coerceAtMost(1439)) % 60).format(timeFormatter)
     val durationMinutes = (endMinutes - startMinutes).coerceAtLeast(0)
-    val focusValueLabel = formatCompactFocusValue(task?.focusRequired)
+    val focusValueLabel = formatCompactFocusValue(task?.focusRequired, strings.locFocusValueCompact)
     val durationLabel = if (durationMinutes >= 60) {
         strings.locDurationHoursMinutesCompact.format(durationMinutes / 60, durationMinutes % 60)
     } else {
@@ -116,17 +116,9 @@ fun PastOccurrenceBlock(
                     onClick()
                 }
                 .padding(horizontal = 6.dp, vertical = 2.dp)
-                // The block that shrinks to a bare icon cascade - too short for the compact row, too narrow
-                // for the stacked one - is the one with NO text at all, and an icon with a null description
-                // contributes no name, so this node was reachable and completely anonymous. It is also the
-                // block whose click is least guessable: a user cannot see that a 20-minute slot is an
-                // occurrence to open. The description is [compactLabel], which the block already computed for
-                // its own caption in the roomier case, so a short block is named from the same segments a tall
-                // one is - including the task or `locUnknownTask` when the task has gone.
-                //
-                // `mergeDescendants = true` keeps the name and the click together: the status and recurrence
-                // icons inside carry their own descriptions, and merged they read as one block rather than
-                // as three targets.
+                // Short blocks draw no text, so the caption built above is the only name this node has;
+                // the status and recurrence icons are merged into it rather than read as separate targets.
+                // `mergeDescendants = true` keeps that name on the clickable node itself.
                 .semantics(mergeDescendants = true) { contentDescription = compactLabel },
         ) {
             DimensionIconCascadeLayer(

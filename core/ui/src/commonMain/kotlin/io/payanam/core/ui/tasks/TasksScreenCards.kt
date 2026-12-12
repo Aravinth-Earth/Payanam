@@ -2,10 +2,6 @@
 //  SPDX-License-Identifier: AGPL-3.0-or-later
 package io.payanam.core.ui.tasks
 
-import io.payanam.core.ui.text.LocalUiStrings
-import io.payanam.presentation.data.LocalDataLayer
-import io.payanam.presentation.platform.elapsedMillis
-import io.payanam.core.ui.flags.LocalFeatureFlags
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,19 +26,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.payanam.core.ui.components.DimensionIdentityRow
+import io.payanam.core.ui.components.TestTags
+import io.payanam.core.ui.flags.LocalFeatureFlags
 import io.payanam.core.ui.preferences.LocalAppPreferences
 import io.payanam.core.ui.preferences.colorFor
 import io.payanam.core.ui.preferences.colorForDimensionId
 import io.payanam.core.ui.preferences.labelFor
 import io.payanam.core.ui.preferences.labelForDimensionId
-import io.payanam.core.ui.theme.scoreColor
+import io.payanam.core.ui.text.LocalUiStrings
+import io.payanam.core.ui.theme.scoreTextColor
 import io.payanam.domain.model.Task
-import io.payanam.core.ui.components.DimensionIdentityRow
-import io.payanam.core.ui.components.TestTags
+import io.payanam.presentation.data.LocalDataLayer
+import io.payanam.presentation.platform.elapsedMillis
 import java.time.format.DateTimeFormatter
 
 private val taskDueFormatter24h: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, HH:mm")
@@ -62,9 +63,11 @@ internal fun TaskListRow(
     val prefs = LocalAppPreferences.current
     val dimensionColor = prefs.colorForDimensionId(task.dimensionId) ?: prefs.colorFor(task.lifeIntentionCategory)
     val dimensionLabel = prefs.labelForDimensionId(task.dimensionId) ?: prefs.labelFor(task.lifeIntentionCategory)
-    val dueFormatter = remember(prefs.timeFormat.use24Hour) {
-        if (prefs.timeFormat.use24Hour) taskDueFormatter24h else taskDueFormatter12h
-    }
+    val dueFormatter =
+        remember(prefs.timeFormat.use24Hour) {
+            if (prefs.timeFormat.use24Hour) taskDueFormatter24h else taskDueFormatter12h
+        }
+    val scoreTextOnDark = MaterialTheme.colorScheme.surfaceContainerLow.luminance() < 0.5f
     var rowTraceSent by remember(traceInteractionId, task.id) { mutableStateOf(false) }
     var badgeTraceSent by remember(traceInteractionId, task.id) { mutableStateOf(false) }
     Card(
@@ -73,9 +76,10 @@ internal fun TaskListRow(
             modifier
                 .fillMaxWidth()
                 .testTag(TestTags.Tasks.row(task.id)),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
@@ -90,7 +94,7 @@ internal fun TaskListRow(
                         text = scoreLabel,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = scoreColor(score.toFloat()),
+                        color = scoreTextColor(score.toFloat(), darkTheme = scoreTextOnDark),
                     )
                 }
             }
@@ -156,12 +160,13 @@ internal fun TaskListRow(
             tracer.markEvent(
                 screen = "tasks",
                 event = "filter_interaction_row_shell_composed",
-                data = mapOf(
-                    "interactionId" to traceInteractionId,
-                    "taskId" to task.id,
-                    "rowPosition" to tracePosition,
-                    "elapsedSinceTapMs" to elapsed,
-                ),
+                data =
+                    mapOf(
+                        "interactionId" to traceInteractionId,
+                        "taskId" to task.id,
+                        "rowPosition" to tracePosition,
+                        "elapsedSinceTapMs" to elapsed,
+                    ),
             )
             rowTraceSent = true
         }
@@ -170,13 +175,14 @@ internal fun TaskListRow(
             tracer.markEvent(
                 screen = "tasks",
                 event = "filter_interaction_badge_composed",
-                data = mapOf(
-                    "interactionId" to traceInteractionId,
-                    "taskId" to task.id,
-                    "rowPosition" to tracePosition,
-                    "elapsedSinceTapMs" to elapsed,
-                    "hasDueDate" to (task.dueDate != null),
-                ),
+                data =
+                    mapOf(
+                        "interactionId" to traceInteractionId,
+                        "taskId" to task.id,
+                        "rowPosition" to tracePosition,
+                        "elapsedSinceTapMs" to elapsed,
+                        "hasDueDate" to (task.dueDate != null),
+                    ),
             )
             badgeTraceSent = true
         }

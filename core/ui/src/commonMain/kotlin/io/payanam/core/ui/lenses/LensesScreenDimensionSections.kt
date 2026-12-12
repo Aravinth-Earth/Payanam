@@ -22,19 +22,20 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.payanam.core.ui.components.DimensionBadgeLabelRow
 import io.payanam.core.ui.preferences.LocalAppPreferences
 import io.payanam.core.ui.preferences.colorForDimension
 import io.payanam.core.ui.preferences.colorForDimensionId
 import io.payanam.core.ui.preferences.isVisibleDimensionId
 import io.payanam.core.ui.preferences.labelForDimension
 import io.payanam.core.ui.preferences.labelForDimensionId
-import io.payanam.domain.model.DimensionTaxonomyCatalog
-import io.payanam.core.ui.components.DimensionBadgeLabelRow
-import java.util.Locale
-import io.payanam.presentation.lenses.LensUiState
 import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.text.UiStrings
+import io.payanam.core.ui.theme.dimensionTextColor
+import io.payanam.domain.model.DimensionTaxonomyCatalog
+import io.payanam.presentation.lenses.LensUiState
 import io.payanam.shared.logging.AppLogger
+import java.util.Locale
 import kotlin.math.absoluteValue
 
 private val logger = AppLogger.current
@@ -56,12 +57,14 @@ fun OverallDimensionSnapshotCard(uiState: LensUiState) {
                 Text(strings.locLensNoDimensionDistribution)
             } else {
                 ids.forEach { id ->
-                    val label = appPrefs.labelForDimensionId(id)
-                        ?: appPrefs.labelForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
-                        ?: strings.locDimensionFallbackUnassigned
-                    val color = appPrefs.colorForDimensionId(id)
-                        ?: appPrefs.colorForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
-                        ?: MaterialTheme.colorScheme.primary
+                    val label =
+                        appPrefs.labelForDimensionId(id)
+                            ?: appPrefs.labelForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
+                            ?: strings.locDimensionFallbackUnassigned
+                    val color =
+                        appPrefs.colorForDimensionId(id)
+                            ?: appPrefs.colorForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
+                            ?: MaterialTheme.colorScheme.primary
                     val planned = plannedMap[id] ?: 0
                     val actual = actualMap[id] ?: 0
                     Row(
@@ -79,8 +82,11 @@ fun OverallDimensionSnapshotCard(uiState: LensUiState) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = strings.locPlanRealityTotalsLine.format(formatMinutes(planned),
-                                formatMinutes(actual),),
+                            text =
+                                strings.locPlanRealityTotalsLine.format(
+                                    formatMinutes(planned),
+                                    formatMinutes(actual),
+                                ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -110,12 +116,14 @@ fun DimensionModuleDrilldownCard(uiState: LensUiState) {
     }
 
     ids.forEach { id ->
-        val label = appPrefs.labelForDimensionId(id)
-            ?: appPrefs.labelForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
-            ?: strings.locDimensionFallbackUnassigned
-        val color = appPrefs.colorForDimensionId(id)
-            ?: appPrefs.colorForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
-            ?: MaterialTheme.colorScheme.primary
+        val label =
+            appPrefs.labelForDimensionId(id)
+                ?: appPrefs.labelForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
+                ?: strings.locDimensionFallbackUnassigned
+        val color =
+            appPrefs.colorForDimensionId(id)
+                ?: appPrefs.colorForDimension(id, DimensionTaxonomyCatalog.fromCanonicalId(id)?.fallbackLabel)
+                ?: MaterialTheme.colorScheme.primary
         val plannedTime = summary?.plannedByDimension?.get(id) ?: 0
         val actualTime = summary?.actualByDimension?.get(id) ?: 0
         val plannedTasks = summary?.plannedTasksByDimension?.get(id) ?: 0
@@ -134,30 +142,40 @@ fun DimensionModuleDrilldownCard(uiState: LensUiState) {
                     dimensionId = id,
                     fallbackLabel = label,
                     fallbackColor = color,
-                    labelColor = color,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    strings.locTaggedTitle.format(strings.locTime,
-                        strings.locPlanRealityTotalsLine.format(formatMinutes(plannedTime), formatMinutes(actualTime)),),
+                    strings.locTaggedTitle.format(
+                        strings.locTime,
+                        strings.locPlanRealityTotalsLine.format(formatMinutes(plannedTime), formatMinutes(actualTime)),
+                    ),
                 )
                 Text(
-                    strings.locTaggedTitle.format(strings.settingsDatabaseTasks,
-                        strings.locCompletedTasksRatio.format(completedTasks, plannedTasks),),
+                    strings.locTaggedTitle.format(
+                        strings.settingsDatabaseTasks,
+                        strings.locCompletedTasksRatio.format(completedTasks, plannedTasks),
+                    ),
                 )
                 Text(strings.locLensMissedTasksLine.format(missedTasks))
                 Text(
-                    strings.locTaggedTitle.format(strings.locHabits,
-                        strings.locCompletedHabitsRatio.format(completedHabits, plannedHabits),),
+                    strings.locTaggedTitle.format(
+                        strings.locHabits,
+                        strings.locCompletedHabitsRatio.format(completedHabits, plannedHabits),
+                    ),
                 )
                 Text(strings.locLensMissedHabitsLine.format(missedHabits))
                 Text(
-                    strings.locTaggedTitle.format(strings.locJournalNotes,
-                        strings.locLensAddressedReflectionsLine.format(addressedReflections, reflectionsByDimension.size),),
+                    strings.locTaggedTitle.format(
+                        strings.locJournalNotes,
+                        strings.locLensAddressedReflectionsLine.format(addressedReflections, reflectionsByDimension.size),
+                    ),
                 )
                 Text(
-                    strings.locTaggedTitle.format(strings.settingsDatabaseNotes,
-                        strings.locLensDimensionTaggedReflectionsLine.format(taggedReflections),),
+                    strings.locTaggedTitle.format(
+                        strings.settingsDatabaseNotes,
+                        strings.locLensDimensionTaggedReflectionsLine.format(taggedReflections),
+                    ),
                 )
             }
         }
@@ -165,18 +183,15 @@ fun DimensionModuleDrilldownCard(uiState: LensUiState) {
 }
 
 /**
- * Tints the dimension caption inside an already-formatted line so the name carries its dimension
- * color, leaving the numbers in that line untouched.
- *
- * Only the FIRST occurrence of [dimensionLabel] in [line] is styled. A blank label, or a label
- * that does not appear in the line at all — the case when a user renames a dimension and the
- * caption was built from a different fallback — returns the line unstyled rather than throwing
- * or emitting an empty span, so callers can pass a computed label without pre-checking it.
+ * Tints the FIRST [dimensionLabel] occurrence in [line] with the contrast-safe [dimensionTextColor];
+ * no badge sits beside this line, so the tint is the dimension identity. A blank label, or one the
+ * line does not contain, returns it unstyled rather than throwing.
  */
 fun taggedDimensionLine(
     line: String,
     dimensionLabel: String,
     dimensionColor: Color,
+    darkTheme: Boolean,
 ): AnnotatedString {
     if (dimensionLabel.isBlank()) {
         return AnnotatedString(line)
@@ -188,7 +203,7 @@ fun taggedDimensionLine(
     return buildAnnotatedString {
         append(line)
         addStyle(
-            style = SpanStyle(color = dimensionColor),
+            style = SpanStyle(color = dimensionTextColor(dimensionColor, darkTheme)),
             start = start,
             end = start + dimensionLabel.length,
         )
@@ -196,12 +211,8 @@ fun taggedDimensionLine(
 }
 
 /**
- * Formats a signed minute delta for the deviation chip, prefixing `+` or `-` on top of
- * [formatMinutes] — so `-90` becomes `-1h 30m`, not `-90m`.
- *
- * Zero is unsigned (`0m`). The sign comes from the Long as passed; the magnitude is formatted
- * from its absolute value, so a negative input never reaches [formatMinutes] as a negative
- * count and the compact form stays the same on both sides of the sign.
+ * Formats a signed minute delta on top of [formatMinutes] (`-90` → `-1h 30m`). Zero is unsigned and
+ * the magnitude is formatted, so a negative count never reaches [formatMinutes].
  */
 fun formatSignedMinutes(minutes: Long): String {
     val base = formatMinutes(minutes.absoluteValue.toInt())
@@ -213,25 +224,15 @@ fun formatSignedMinutes(minutes: Long): String {
 }
 
 /**
- * Renders a 0..1 lens score as a fixed 5-decimal string (`0.84000`) via [Locale.US], so the
- * decimal point is always `.` regardless of device locale and card values stay column-aligned.
- *
- * The score is clamped into 0.0..1.0 first, so a value outside the scale renders as `0.00000` or
- * `1.00000` rather than a number the card cannot show. NaN is the exception: `coerceIn` leaves it
- * untouched and it formats as `NaN`, so callers holding a computed score should sanitize before
- * formatting. No rounding is applied beyond the 5 decimals shown.
+ * Clamps a 0..1 lens score and prints 5 decimals via [Locale.US], so the point stays `.` in every
+ * locale. NaN survives `coerceIn` and prints as `NaN`; callers must sanitize before formatting.
  */
 fun formatLensScore(score: Double): String = String.format(Locale.US, "%.5f", score.coerceIn(0.0, 1.0))
 
 /**
- * Formats a signed lens metric (progress delta, and other signed values) with an explicit `+` or
- * `-`, keeping the same 5-decimal [Locale.US] shape as [formatLensScore].
- *
- * Zero is unsigned. Note the asymmetry inherited from [formatLensScore]: positive input is
- * clamped into 0.0..1.0, but negative input is sign-stripped first and the magnitude is then
- * clamped, so a metric below -1.0 displays as `-1.00000` and never below that. The sign is taken
- * from the value passed in, not from the clamped result, so a value of -0.5 stays visibly
- * negative as `-0.50000`.
+ * Formats a signed lens metric with an explicit sign in the [formatLensScore] shape. Zero is
+ * unsigned. The magnitude is clamped, so nothing prints below -1.00000, while the sign comes from
+ * the input, so -0.5 stays visibly negative.
  */
 fun formatSignedLensScore(score: Double): String {
     val value = formatLensScore(score)
@@ -243,19 +244,11 @@ fun formatSignedLensScore(score: Double): String {
 }
 
 /**
- * Scores how closely a dimension's tracked minutes matched its planned minutes over a range,
- * on a 0.0..1.0 scale where 1.0 is an exact match and 0.0 is a total miss.
- *
- * The penalty is asymmetric, because under- and over-shooting a plan are not the same failure.
- * Both inputs are first clamped into 0..[LENS_DAY_MINUTES] (1440), so a single dimension can
- * never be booked for more than a day. Under-shoot is charged against the plan itself
- * (1 - shortfall/planned), reaching 0.0 when nothing was tracked against a non-empty plan.
- * Over-shoot is charged against the headroom left in the day (1 - excess/(1440 - planned)).
- * A plan filling the full 1440 minutes leaves zero headroom, so that branch returns 0.0
- * outright instead of dividing by it; in practice the input clamp already caps actual at 1440,
- * making an actual > planned impossible there. An exact match returns 1.0 before any arithmetic,
- * and both arithmetic branches are clamped back into 0.0..1.0. planned == 0 is handled the same
- * way for symmetry, though the input clamp makes it unreachable in practice.
+ * Scores tracked against planned minutes on 0.0..1.0 (exact match 1.0, total miss 0.0). Both inputs
+ * clamp into 0..[LENS_DAY_MINUTES] (1440), so one dimension cannot book more than a day. Under-shoot
+ * is charged against the plan, over-shoot against the day's remaining headroom (1440 - planned);
+ * a plan filling all 1440 leaves no headroom, so that case returns 0.0 instead of dividing by zero.
+ * planned == 0 is handled the same way, though the clamp makes it unreachable. Results clamp to 0.0..1.0.
  */
 fun calculateBoundedTimeModuleScore(
     plannedMinutes: Int,
@@ -283,16 +276,11 @@ fun calculateBoundedTimeModuleScore(
 }
 
 /**
- * Rolls per-dimension [TimeDimensionScoreRow.score] values into one 0.0..1.0 lens score, weighting
- * each row by its taxonomy default weight via
- * [DimensionTaxonomyCatalog.defaultWeightForDimensionId] — currently 0.5 to 1.0, with 0.5 for a
- * dimension id outside the taxonomy.
- *
- * The result is a weighted MEAN (weighted sum divided by total weight), not a sum, so adding a
- * dimension cannot inflate the score past 1.0; the result is clamped into 0.0..1.0 regardless.
- * An empty [rows] list returns 0.0, and a zero total weight (only reachable if every weight
- * resolved to 0.0) returns 0.0 rather than dividing by zero — the same value an all-failing
- * row set produces, so a caller cannot distinguish "no data" from "scored zero".
+ * Rolls per-dimension row scores into one 0.0..1.0 lens score, weighting each row by
+ * [DimensionTaxonomyCatalog.defaultWeightForDimensionId] (0.5 for an id outside the taxonomy).
+ * The result is a weighted MEAN, not a sum, so extra dimensions cannot inflate it; it clamps anyway.
+ * An empty list, or a zero total weight, returns 0.0 — the same value an all-failing row set gives,
+ * so "no data" is indistinguishable from "scored zero".
  */
 fun calculateWeightedTimeModuleScore(rows: List<TimeDimensionScoreRow>): Double {
     if (rows.isEmpty()) {
@@ -309,15 +297,10 @@ fun calculateWeightedTimeModuleScore(rows: List<TimeDimensionScoreRow>): Double 
 }
 
 /**
- * One dimension's row in the time module score cards: the planned-vs-tracked minutes behind a
- * dimension, the 0.0..1.0 [calculateBoundedTimeModuleScore] derived from them, and the signed gap.
- *
- * All three minute fields are whole minutes. Callers are expected to pass [plannedMinutes] and
- * [actualMinutes] already clamped into 0..[LENS_DAY_MINUTES] — the score function clamps them
- * anyway, but [deviationMinutes] is a raw subtraction and can exceed a day if they are not.
- * [score] is what [calculateWeightedTimeModuleScore] weights into the overall card, so it must
- * come from [calculateBoundedTimeModuleScore] on these same two values rather than being
- * computed independently.
+ * One dimension's row in the time module cards: planned/tracked minutes, the 0.0..1.0 [score]
+ * derived from them, and the signed gap. Minute fields are whole minutes. [deviationMinutes] is a
+ * raw subtraction, so clamp the two inputs into 0..[LENS_DAY_MINUTES] first or the gap can exceed a
+ * day. [score] must come from [calculateBoundedTimeModuleScore] on these same values.
  */
 data class TimeDimensionScoreRow(
     val dimensionId: String,

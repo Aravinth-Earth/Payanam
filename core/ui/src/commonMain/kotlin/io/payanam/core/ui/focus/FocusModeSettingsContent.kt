@@ -19,7 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.payanam.core.ui.components.TestTags
@@ -50,8 +55,28 @@ fun focusModeSettingsContent(
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             FocusModePreset.entries.forEachIndexed { index, preset ->
+                val presetLabel =
+                    when (preset) {
+                        FocusModePreset.SIMPLE_TIME_HABITS -> strings.presetSimpleTimeHabits
+                        FocusModePreset.SIMPLE_JOURNAL -> strings.presetSimpleJournal
+                        FocusModePreset.SIMPLE_TASKS -> strings.presetSimpleTasks
+                        FocusModePreset.FULL_SUITE -> strings.presetFullSuite
+                    }
                 SegmentedButton(
-                    modifier = Modifier.testTag(TestTags.Settings.focusPreset(preset.presetId)),
+                    // clearAndSetSemantics replaces the button's own node: the announced name is the
+                    // visible label, and the option stays one operable RadioButton.
+                    modifier =
+                        Modifier
+                            .testTag(TestTags.Settings.focusPreset(preset.presetId))
+                            .clearAndSetSemantics {
+                                contentDescription = presetLabel
+                                role = Role.RadioButton
+                                selected = prefsState.activePreset == preset
+                                onClick {
+                                    onSetActivePreset(preset)
+                                    true
+                                }
+                            },
                     shape =
                         SegmentedButtonDefaults.itemShape(
                             index = index,
@@ -67,13 +92,6 @@ fun focusModeSettingsContent(
                     },
                     selected = prefsState.activePreset == preset,
                 ) {
-                    val presetLabel =
-                        when (preset) {
-                            FocusModePreset.SIMPLE_TIME_HABITS -> strings.presetSimpleTimeHabits
-                            FocusModePreset.SIMPLE_JOURNAL -> strings.presetSimpleJournal
-                            FocusModePreset.SIMPLE_TASKS -> strings.presetSimpleTasks
-                            FocusModePreset.FULL_SUITE -> strings.presetFullSuite
-                        }
                     Text(
                         text = presetLabel,
                         style = MaterialTheme.typography.labelSmall,
