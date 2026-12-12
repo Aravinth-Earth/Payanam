@@ -32,6 +32,8 @@ data class TimeScreenUiState(
     val activeEntry: TimeEntry? = null,
     val tasks: List<Task> = emptyList(),
     val taskPickerTasks: List<Task> = emptyList(),
+    /** Holds the ids of recurring tasks due today. */
+    val dueTodayHabitTaskIds: Set<String> = emptySet(),
     val plannedTasks: List<Task> = emptyList(),
     val pastOccurrences: List<TaskOccurrence> = emptyList(),
     val lastEntry: TimeEntry? = null,

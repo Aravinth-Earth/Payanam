@@ -18,6 +18,8 @@ import io.payanam.domain.repository.TimeEntryRepository
 import io.payanam.presentation.data.LocalDataLayer
 import io.payanam.presentation.flags.PlatformFeatureFlags
 import io.payanam.presentation.preferences.AppPreferenceKeys
+import io.payanam.presentation.tasks.HABIT_OCCURRENCE_LOOKBACK_DAYS
+import io.payanam.presentation.tasks.buildDueTodayByTaskId
 import io.payanam.scoring.port.TaskRecurrenceHandler
 import io.payanam.shared.logging.AppLogger
 import kotlinx.coroutines.CancellationException
@@ -87,10 +89,12 @@ class TimeViewModel(
             _uiState.update { it.copy(isLoading = true) }
             try {
                 taskRepository.getAllTasks().collect { tasks ->
+                    val dueTodayHabitTaskIds = buildDueTodayHabitTaskIds(tasks)
                     _uiState.update { state ->
                         state.copy(
                             tasks = tasks,
                             taskPickerTasks = buildTaskPickerTasks(state.plannedTasks, tasks),
+                            dueTodayHabitTaskIds = dueTodayHabitTaskIds,
                         )
                     }
                 }
@@ -101,6 +105,35 @@ class TimeViewModel(
             }
         }
         loadEntriesForDate(_uiState.value.selectedDate)
+    }
+
+    /**
+     * Ids of recurring tasks due today; a failed occurrence read keeps the last set so one bad read cannot end the task collection above.
+     */
+    private suspend fun buildDueTodayHabitTaskIds(tasks: List<Task>): Set<String> {
+        if (PlatformFeatureFlags.current.minimalModeEnabled) return emptySet()
+        val recurringSource = tasks.filter { it.recurrenceEnabled && it.status != "archived" }
+        if (recurringSource.isEmpty()) return emptySet()
+        return try {
+            val occurrencesMap =
+                taskOccurrenceRepository.getOccurrencesForTasksInLastNDays(
+                    recurringSource.map { it.id },
+                    HABIT_OCCURRENCE_LOOKBACK_DAYS,
+                )
+            val dueTodayByTaskId =
+                buildDueTodayByTaskId(
+                    tasks = recurringSource,
+                    occurrencesMap = occurrencesMap,
+                    today = LocalDate.now(),
+                    fetchFullHistory = { taskOccurrenceRepository.getOccurrencesByTaskId(it.id) },
+                )
+            dueTodayByTaskId.filterValues { it }.keys
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e("TimeViewModel.buildDueTodayHabitTaskIds", "Failed to compute due-today habit ids", e)
+            _uiState.value.dueTodayHabitTaskIds
+        }
     }
 
     private fun observeActiveEntry() {

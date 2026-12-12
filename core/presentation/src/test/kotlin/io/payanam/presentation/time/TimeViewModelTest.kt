@@ -25,6 +25,7 @@ import io.payanam.presentation.tasks.FakeTaskOccurrenceRepository
 import io.payanam.presentation.tasks.FakeTaskRepository
 import io.payanam.presentation.tasks.TASKS_TEST_DAY
 import io.payanam.presentation.tasks.TASKS_TEST_TIME
+import io.payanam.presentation.tasks.habit
 import io.payanam.presentation.tasks.task
 import io.payanam.scoring.port.TaskRecurrenceHandler
 import kotlinx.coroutines.CompletableDeferred
@@ -153,6 +154,22 @@ class TimeViewModelTest {
             assertEquals("entry-1", state.timeEntries.first().id)
             assertEquals(listOf("Test Task"), state.plannedTasks.map { it.title })
             assertEquals(listOf("Test Task"), state.tasks.map { it.title })
+        }
+
+    /** The due-today set holds recurring tasks only; one-time tasks stay out of it. */
+    @Test
+    fun `due-today habit ids reach state for recurring tasks only`() =
+        runTest {
+            taskRepository.tasks.value =
+                listOf(
+                    habit(id = "habit-due", rule = "1/7"),
+                    task(id = "plain-task"),
+                )
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
         }
 
     /**
