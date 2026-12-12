@@ -4,10 +4,12 @@ tags:
   - session
 env:
   PASS: E2ETestPass!2026
+  # Both shipped languages, as a regex; the same grouping 09-time-entry-lifecycle.yaml uses.
+  LOC_LOG_EARLIER: "(Log earlier|முந்தையதைப் பதிவு செய்)"
 ---
 # The second long session: Notes, Journal and Time in one launch and one unlock. Same harness contract
-# as 01 — every in-app step is addressed by testTag, and the run ends with the two export actions that
-# make the log and the database pullable.
+# as 01 — steps are addressed by testTag or by the app's own copy, and the run ends with the two export
+# actions that make the log and the database pullable.
 #
 # Preconditions are the ones 01-fresh-setup establishes.
 
@@ -111,15 +113,19 @@ env:
     timeout: 30000
 - takeScreenshot: 306-journal-saved
 
-# ---- time: one manual entry through the add-entry modal ----
+# ---- time: one manual entry through the start sheet's Log earlier action ----
 - tapOn:
     id: "nav.tab.time"
 - extendedWaitUntil:
     visible:
-      id: "time.add_entry_fab"
+      id: "time.start_tracking_fab"
     timeout: 30000
 - tapOn:
-    id: "time.add_entry_fab"
+    id: "time.start_tracking_fab"
+- extendedWaitUntil:
+    visible: "^${LOC_LOG_EARLIER}$"
+    timeout: 20000
+- tapOn: "^${LOC_LOG_EARLIER}$"
 - extendedWaitUntil:
     visible:
       id: "edit_time_entry_confirm_button"

@@ -103,6 +103,7 @@ fun TimeStartSheet(
     tasks: List<Task>,
     dueTodayHabitTaskIds: Set<String>,
     onStart: (DimensionOption, String?, String?) -> Unit,
+    onLogEarlier: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val strings = LocalUiStrings.current
@@ -281,6 +282,14 @@ fun TimeStartSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(strings.locStart)
+                }
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TextButton(onClick = onLogEarlier) {
+                        Text(strings.locLogEarlier)
+                    }
                 }
                 Box(
                     modifier = Modifier.fillMaxWidth(),

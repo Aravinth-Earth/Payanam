@@ -15,40 +15,26 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * What the time-block modal was opened for.
- *
- * Set once when the user taps an entry, the add button, an untracked gap, or a task/occurrence block,
- * and read by [buildTimeBlockModalInitialContext] to decide the form's starting values. The sealed
- * cases carry only what the trigger already knows; none of them is a form field, and
- * [ExistingEntry] doubles as "this entry is still running" (`endedAt == null`) instead of needing a
- * separate case.
+ * What the time-block modal was opened for; each case carries only what the trigger already knows.
  */
 sealed interface TimeBlockModalTarget {
-    /**
-     * Editing an existing tracked time entry.
-     */
+    /** Editing an existing tracked entry; a null `endedAt` means it is still running. */
     data class ExistingEntry(
         val entry: TimeEntry,
     ) : TimeBlockModalTarget
 
-    /**
-     * Creating a fresh entry at a default slot on [selectedDate].
-     */
+    /** Creating a fresh entry in a window that ends now on [selectedDate]. */
     data class ManualCreate(
         val selectedDate: LocalDate,
     ) : TimeBlockModalTarget
 
-    /**
-     * Creating an entry that fills a detected timeline gap.
-     */
+    /** Creating an entry that fills a detected timeline gap. */
     data class GapCreate(
         val gapStart: LocalDateTime,
         val gapEnd: LocalDateTime,
     ) : TimeBlockModalTarget
 
-    /**
-     * Logging time against a task (optionally a completed occurrence).
-     */
+    /** Logging time against a task, optionally a completed occurrence. */
     data class TaskBlock(
         val task: Task,
         val occurrence: TaskOccurrence?,
@@ -63,10 +49,7 @@ enum class TimeBlockModalTitle {
 }
 
 /**
- * The title for this kind, from the generated copy table.
- *
- * A `when` rather than a stored resource id: `commonMain` has no `R`, and this makes a renamed or dropped
- * string key a compile error.
+ * The title for this kind, from the generated copy table; a `when`, so a renamed string key fails.
  */
 fun TimeBlockModalTitle.label(strings: UiStrings): String =
     when (this) {
@@ -76,17 +59,10 @@ fun TimeBlockModalTitle.label(strings: UiStrings): String =
     }
 
 /**
- * The form state the time-block modal opens with: the pre-filled fields for one launch.
- *
- * Built once per [TimeBlockModalTarget] by [buildTimeBlockModalInitialContext] and read back by the
- * dialog, so it is a snapshot, not live state - the modal owns its edits from then on. The nullable
- * fields distinguish "nothing to restore" from "restore this": a null [initialTaskId] means the form
- * opens with no task attached, which is every non-task target and also an existing entry that was
- * logged without one; a null [initialEnd] means the block is still open-ended and the dialog must
- * treat the end as unset rather than as midnight; and a null [initialFocusRating] or [initialFocusNote]
- * means there is no stored focus verdict to show. [initialDimensionId] and [initialDimensionLabel]
- * are never null - the builder substitutes a caller-supplied fallback rather than leaving the
- * dimension blank, so the form always opens on a resolvable dimension.
+ * The form state the modal opens with for one launch - a snapshot, not live state. Nullability is
+ * the contract: a null [initialTaskId] means no task attached, a null [initialEnd] an open-ended
+ * block the dialog must not read as midnight, and null [initialFocusRating] / [initialFocusNote]
+ * nothing stored to show. [initialDimensionId] and [initialDimensionLabel] are never null.
  */
 data class TimeBlockModalInitialContext(
     val titleKind: TimeBlockModalTitle,
@@ -100,34 +76,14 @@ data class TimeBlockModalInitialContext(
 )
 
 /**
- * Derives the modal's opening form state from the trigger that opened it.
- *
- * Each [TimeBlockModalTarget] case maps to its own starting values, and the differences are
- * deliberate rather than cosmetic:
- *
- *  - [TimeBlockModalTarget.ExistingEntry] restores the entry verbatim, inventing nothing. Its `endedAt`
- *    is passed through unchanged, so a still-running entry arrives as a null
- *    [TimeBlockModalInitialContext.initialEnd]. An entry with no `dimensionId` resolves to the
- *    caller's fallback, and the display label prefers the user's own dimension naming over the
- *    entry's stored category name.
- *  - [TimeBlockModalTarget.ManualCreate] has nothing to restore, so it proposes a 09:00-10:00 hour on
- *    the target's own date and leaves task, focus rating, and focus note unset. It titles the modal
- *    [TimeBlockModalTitle.ADD_ENTRY] and starts on the caller's fallback dimension.
- *  - [TimeBlockModalTarget.GapCreate] takes its window verbatim from the tapped gap and titles the
- *    modal [TimeBlockModalTitle.ASSIGN_TIME].
- *  - [TimeBlockModalTarget.TaskBlock] derives a window backwards from completion, because a task block
- *    is about time already spent. With an occurrence, the occurrence's actual completion time is the
- *    end and the actual duration is the length, so the block lands on what was really done. Without
- *    one, the block is centred on the task's due time at the default duration, so the due moment
- *    falls in the middle rather than at either edge. When the occurrence carries no completion time
- *    the task's due time is used instead, and a task that is due neither is centred on noon of
- *    [selectedDate]. A non-positive task or occurrence duration falls back to 30 minutes, so a
- *    proposed block is never zero-length.
- *
- * The returned dimension is the one resolved here, not necessarily the only one offered: the dialog
- * widens the picker separately, and only for the non-existing-entry cases. The focus rating is seeded
- * from the task's declared focus requirement, which is a pre-fill hint rather than a recorded
- * verdict, and the focus note is always left null because no target carries one to restore.
+ * Derives the modal's opening form state from the trigger that opened it. The per-case differences
+ * are deliberate: [TimeBlockModalTarget.ExistingEntry] restores the entry verbatim (a running entry
+ * arrives with a null [TimeBlockModalInitialContext.initialEnd]);
+ * [TimeBlockModalTarget.ManualCreate] opens a window that ends now - start is the `endedAt` of the
+ * most recent finished entry in [dateEntries] when that lies before now, otherwise now minus one
+ * hour; [TimeBlockModalTarget.GapCreate] takes its window verbatim from the tapped gap; and
+ * [TimeBlockModalTarget.TaskBlock] derives a window backwards from completion (occurrence timing
+ * when present, otherwise centred on the due time, 30 minutes by default).
  */
 fun buildTimeBlockModalInitialContext(
     target: TimeBlockModalTarget,
@@ -135,6 +91,7 @@ fun buildTimeBlockModalInitialContext(
     appPreferences: AppPreferencesState,
     fallbackDimensionId: String,
     fallbackDimensionLabel: String,
+    dateEntries: List<TimeEntry> = emptyList(),
 ): TimeBlockModalInitialContext {
     val logger = AppLogger.current
     val context =
@@ -160,14 +117,17 @@ fun buildTimeBlockModalInitialContext(
             }
 
             is TimeBlockModalTarget.ManualCreate -> {
-                val start = LocalDateTime.of(target.selectedDate, LocalTime.of(9, 0))
+                val now = LocalDateTime.now()
+                val latestFinishedEnd = dateEntries.mapNotNull { it.endedAt }.maxOrNull()
+                // A start at or after now has no usable length, so that window falls back too.
+                val start = latestFinishedEnd?.takeIf { it.isBefore(now) } ?: now.minusHours(1)
                 TimeBlockModalInitialContext(
                     titleKind = TimeBlockModalTitle.ADD_ENTRY,
                     initialDimensionId = fallbackDimensionId,
                     initialDimensionLabel = fallbackDimensionLabel,
                     initialTaskId = null,
                     initialStart = start,
-                    initialEnd = start.plusHours(1),
+                    initialEnd = now,
                     initialFocusRating = null,
                     initialFocusNote = null,
                 )

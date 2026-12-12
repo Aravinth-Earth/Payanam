@@ -410,9 +410,9 @@ class DesktopNavHostSharedScreenRenderTest {
                 // `locSearchHabits` -> "Search habits": the mirror image, rendered when
                 // `effectiveTabIndex == 0`, i.e. `HABITS_ONLY`.
                 WiredDestination(PayanamTab.Habits.route, "habits", CopiedBy.CONTENT_DESCRIPTION, strings.locSearchHabits),
-                // `locAddTimeEntry` -> "Add Time Entry": `TimeScreen`'s first FAB's contentDescription,
-                // rendered in the `Scaffold`'s FAB slot above every branch of its state.
-                WiredDestination(PayanamTab.Time.route, "time", CopiedBy.CONTENT_DESCRIPTION, strings.locAddTimeEntry),
+                // `locStartTracking` -> "Start Tracking": the contentDescription on `TimeScreen`'s single
+                // FAB (the start action), drawn in the `Scaffold`'s FAB slot above every state branch.
+                WiredDestination(PayanamTab.Time.route, "time", CopiedBy.CONTENT_DESCRIPTION, strings.locStartTracking),
                 // `locAddNote` -> "Add Note": `NotesScreen`'s FAB, same slot, same guarantee.
                 WiredDestination(PayanamTab.Notes.route, "notes", CopiedBy.CONTENT_DESCRIPTION, strings.locAddNote),
                 // `locPreviousDay` -> "Previous day": `DayScreen`'s date-navigation row, rendered BEFORE the

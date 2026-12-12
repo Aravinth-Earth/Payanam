@@ -55,11 +55,12 @@ class TimeEntryEditTest {
 
         // ── 1. Go to the Time tab ──────────────────────────────────────────────────────────────
         h.goToTab(l.time)
-        h.assertVisible(l.ui.locAddTimeEntry)
+        h.assertVisible(l.ui.locStartTracking)
         h.capture("time_screen_start")
 
-        // ── 2. Add a manual time entry ─────────────────────────────────────────────────────────
-        h.click(l.ui.locAddTimeEntry)
+        // ── 2. Add a manual time entry through the start sheet's Log earlier action ────────────
+        h.click(l.ui.locStartTracking)
+        h.click(l.ui.locLogEarlier)
         h.assertVisible(l.ui.locLifeDimension) // the modal's CONTEXT section header
         h.click(l.ui.locLifeDimension) // expand the section so its dropdown field is composed
 

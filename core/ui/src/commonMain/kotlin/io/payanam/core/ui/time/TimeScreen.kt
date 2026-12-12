@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
@@ -491,30 +490,15 @@ fun TimeScreen(
             )
         },
         floatingActionButton = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            if (uiState.activeEntry == null) {
                 FloatingActionButton(
                     onClick = {
-                        logger.d("TimeScreen.addEntryFabTapped", "Add time entry FAB tapped")
-                        activeModalTarget = TimeBlockModalTarget.ManualCreate(uiState.selectedDate)
+                        logger.d("TimeScreen.startTrackingFabTapped", "Start tracking FAB tapped")
+                        showStartTrackingDialog = true
                     },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.testTag(TestTags.Time.ADD_ENTRY_FAB),
+                    modifier = Modifier.testTag(TestTags.Time.START_TRACKING_FAB),
                 ) {
-                    Icon(Icons.Default.Add, strings.locAddTimeEntry)
-                }
-                if (uiState.activeEntry == null) {
-                    FloatingActionButton(
-                        onClick = {
-                            logger.d("TimeScreen.startTrackingFabTapped", "Start tracking FAB tapped")
-                            showStartTrackingDialog = true
-                        },
-                        modifier = Modifier.testTag(TestTags.Time.START_TRACKING_FAB),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, strings.locStartTracking)
-                    }
+                    Icon(Icons.Default.PlayArrow, strings.locStartTracking)
                 }
             }
         },
@@ -627,6 +611,11 @@ fun TimeScreen(
                 viewModel.startTracking(dimension.id, dimension.label, taskId, focusNote = note)
                 showStartTrackingDialog = false
             },
+            onLogEarlier = {
+                logger.d("TimeScreen.logEarlierTapped", "Log earlier action tapped")
+                activeModalTarget = TimeBlockModalTarget.ManualCreate(uiState.selectedDate)
+                showStartTrackingDialog = false
+            },
             onDismiss = { showStartTrackingDialog = false },
         )
     }
@@ -688,6 +677,7 @@ fun TimeScreen(
             appPreferences = prefs,
             fallbackDimensionId = fallbackDimension.id,
             fallbackDimensionLabel = fallbackDimension.label,
+            dateEntries = uiState.timeEntries,
         )
         val dimensionOptions = if (target is TimeBlockModalTarget.ExistingEntry) {
             prefs.optionsForSelection(initialContext.initialDimensionId)

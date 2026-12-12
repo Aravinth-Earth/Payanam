@@ -108,9 +108,11 @@ class LensesChartsTest {
     /** A manual time entry, so the Time module's charts have a data point. */
     private fun seedTimeEntry() {
         h.goToTab(l.time)
-        h.click(l.ui.locAddTimeEntry)
+        // The start FAB opens the sheet; Log earlier is the sheet's route to the manual-entry editor.
+        h.click(l.ui.locStartTracking)
+        h.click(l.ui.locLogEarlier)
         h.clickTag(MODAL_CONFIRM_TAG)
-        // The modal closing is the proof the entry was accepted (the FAB itself never leaves).
+        // The modal closing is the proof the entry was accepted (the start FAB itself never leaves).
         rule.waitUntil(20_000) { !h.existsTag(MODAL_CONFIRM_TAG) }
         h.log("seed=time-entry")
     }
