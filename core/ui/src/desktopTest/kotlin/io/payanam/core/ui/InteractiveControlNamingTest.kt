@@ -508,6 +508,11 @@ class InteractiveControlNamingTest {
                 // rather than from the icons (and which Layer 1 DOES sweep).
                 "kotlin/io/payanam/core/ui/time/TimeScreenTimeline.kt#TimeEntryBlock" to 2,
                 "kotlin/io/payanam/core/ui/time/TimeScreenTimelineOccurrenceBlock.kt#PastOccurrenceBlock" to 2,
+                // TimeStartSheet: the selector's chevron and each expanded menu row's check sit in a clickable
+                // row that already announces the dimension from its own Text; DimensionCircle's glyph is that
+                // badge beside the same name, in the selector and in every menu row - decorative in both shapes.
+                "kotlin/io/payanam/core/ui/time/TimeStartSheet.kt#StartSheetDimensionSelector" to 2,
+                "kotlin/io/payanam/core/ui/time/TimeStartSheet.kt#DimensionCircle" to 1,
             )
 
         /**

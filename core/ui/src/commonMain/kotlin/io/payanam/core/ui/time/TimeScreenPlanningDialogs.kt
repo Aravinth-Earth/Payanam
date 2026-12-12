@@ -3,21 +3,16 @@
 package io.payanam.core.ui.time
 
 import androidx.compose.runtime.Composable
-import io.payanam.core.ui.preferences.DimensionOption
 import io.payanam.core.ui.preferences.DimensionPreference
-import io.payanam.domain.model.Task
 import io.payanam.domain.repository.DayPlanTemplateRecord
 import java.time.LocalDate
 
 @Composable
 fun TimeScreenPlanningDialogs(
     showDatePicker: Boolean,
-    showStartTrackingDialog: Boolean,
     showDayPlanDialog: Boolean,
     selectedDate: LocalDate,
-    taskPickerTasks: List<Task>,
     visibleDimensions: List<DimensionPreference>,
-    startTrackingDimensions: List<DimensionOption>,
     templates: List<DayPlanTemplateRecord>,
     dayAllocations: Map<String, Int>,
     dayMode: String,
@@ -26,7 +21,6 @@ fun TimeScreenPlanningDialogs(
     dayTypeTemplateByType: Map<String, String?>,
     resolvedTemplateName: String?,
     onDateSelected: (LocalDate) -> Unit,
-    onStartTracking: (DimensionOption, String?) -> Unit,
     onSaveDayPlan: (
         mode: String,
         allocations: Map<String, Int>,
@@ -37,7 +31,6 @@ fun TimeScreenPlanningDialogs(
     onClearDayPlan: () -> Unit,
     onManageTemplates: () -> Unit,
     onDismissDatePicker: () -> Unit,
-    onDismissStartTracking: () -> Unit,
     onDismissDayPlan: () -> Unit,
 ) {
     if (showDatePicker) {
@@ -45,17 +38,6 @@ fun TimeScreenPlanningDialogs(
             selectedDate = selectedDate,
             onDateSelected = onDateSelected,
             onDismiss = onDismissDatePicker,
-        )
-    }
-    if (showStartTrackingDialog) {
-        StartTrackingDialog(
-            tasks = taskPickerTasks,
-            dimensionOptions = startTrackingDimensions,
-            onStart = { dimension, taskId ->
-                onStartTracking(dimension, taskId)
-                onDismissStartTracking()
-            },
-            onDismiss = onDismissStartTracking,
         )
     }
     if (showDayPlanDialog) {

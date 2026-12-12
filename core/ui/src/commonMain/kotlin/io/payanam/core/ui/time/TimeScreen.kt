@@ -618,14 +618,23 @@ fun TimeScreen(
             }
         }
     }
+    if (showStartTrackingDialog) {
+        TimeStartSheet(
+            dimensionOptions = prefs.visibleDimensionOptions(),
+            tasks = uiState.tasks,
+            dueTodayHabitTaskIds = uiState.dueTodayHabitTaskIds,
+            onStart = { dimension, taskId, note ->
+                viewModel.startTracking(dimension.id, dimension.label, taskId, focusNote = note)
+                showStartTrackingDialog = false
+            },
+            onDismiss = { showStartTrackingDialog = false },
+        )
+    }
     TimeScreenPlanningDialogs(
         showDatePicker = showDatePicker,
-        showStartTrackingDialog = showStartTrackingDialog,
         showDayPlanDialog = showDayPlanDialog,
         selectedDate = uiState.selectedDate,
-        taskPickerTasks = uiState.taskPickerTasks,
         visibleDimensions = prefs.visibleDimensions(),
-        startTrackingDimensions = prefs.visibleDimensionOptions(),
         templates = dayPlanState.templates,
         dayAllocations = dayPlanState.dayAllocations,
         dayMode = dayPlanState.dayMode,
@@ -640,9 +649,6 @@ fun TimeScreen(
                 mapOf("fromDate" to uiState.selectedDate.toString(), "toDate" to date.toString()),
             )
             viewModel.loadEntriesForDate(date)
-        },
-        onStartTracking = { dimension, taskId ->
-            viewModel.startTracking(dimension.id, dimension.label, taskId)
         },
         onSaveDayPlan = { mode, allocations, templateId, isStarredDay, dayTypeTemplateByType ->
             dayPlanViewModel.saveDayPlan(
@@ -664,7 +670,6 @@ fun TimeScreen(
             showDayPlanTemplateScreen = true
         },
         onDismissDatePicker = { showDatePicker = false },
-        onDismissStartTracking = { showStartTrackingDialog = false },
         onDismissDayPlan = { showDayPlanDialog = false },
     )
     activeModalTarget?.let { target ->
