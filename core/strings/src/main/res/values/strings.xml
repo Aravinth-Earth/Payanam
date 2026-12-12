@@ -525,6 +525,7 @@
     <string name="loc_life_dimension">Life Dimension</string>
     <string name="loc_life_dimension_weights">Life Dimension Weights</string>
     <string name="loc_loading_configuration">Loading configuration...</string>
+    <string name="loc_log_earlier">Log earlier</string>
     <string name="loc_low">Low</string>
     <string name="loc_low_alignment">Low Alignment</string>
     <string name="loc_low_energy">Low Energy</string>
@@ -574,6 +575,7 @@
     <string name="loc_not_available">Not Available</string>
     <string name="loc_not_enough_time">Not Enough Time</string>
     <string name="loc_not_filled">Not filled</string>
+    <string name="loc_note">Note</string>
     <string name="loc_notes">Notes:</string>
     <string name="loc_notes_empty_icon">📝</string>
     <string name="loc_notes_load_failed">Could not load your notes</string>
@@ -617,6 +619,7 @@
     <string name="loc_quick_presets">Quick Presets</string>
     <string name="loc_rank">Rank</string>
     <string name="loc_reason_optional">Reason Optional</string>
+    <string name="loc_recent">Recent</string>
     <string name="loc_recurrence_pattern">Recurrence Pattern</string>
     <string name="loc_recurring">Recurring</string>
     <string name="loc_reminder_notifications">Reminder Notifications</string>
@@ -679,6 +682,7 @@
     <string name="loc_tags_optional">Tags (optional)</string>
     <string name="loc_tap_add_create_task">Tap Add Create Task</string>
     <string name="loc_tap_add_first_note">Tap Add First Note</string>
+    <string name="loc_task">Task</string>
     <string name="loc_task_details">Task Details</string>
     <string name="loc_task_filter_with_count">%1$s (%2$d)</string>
     <string name="loc_task_not_found">Task not found</string>
