@@ -722,6 +722,25 @@ class TimeViewModelTest {
             assertEquals(TASKS_TEST_DAY, viewModel.uiState.value.selectedDate)
         }
 
+    /**
+     * A note typed before starting is stored on the new entry, and a blank note is
+     * stored as none rather than as whitespace.
+     */
+    @Test
+    fun `starting tracking stores the note and drops a blank one`() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            viewModel.startTracking(dimensionId = "d1", dimensionLabel = "Build", focusNote = "  deep work  ")
+            advanceUntilIdle()
+            viewModel.startTracking(dimensionId = "d1", dimensionLabel = "Build", focusNote = "   ")
+            advanceUntilIdle()
+
+            assertEquals("deep work", timeEntryRepository.started[0].focusNote)
+            assertNull(timeEntryRepository.started[1].focusNote)
+        }
+
     // ────────────────────────────────────────────────────────────────
     // stopTracking
     // ────────────────────────────────────────────────────────────────

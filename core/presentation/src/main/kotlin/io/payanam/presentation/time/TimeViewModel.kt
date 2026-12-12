@@ -272,7 +272,8 @@ class TimeViewModel(
     /**
      * Starts a time entry for [dimensionId]/[dimensionLabel] (optionally tied to
      * [taskId]) from [startedAt], stops any active entry first, and hands off to
-     * the foreground tracking service + widget.
+     * the foreground tracking service + widget. [focusNote] is stored on the new
+     * entry when non-blank.
      */
     @Suppress("TooGenericExceptionCaught") // Intentional: multi-operation try block; any repo call can throw
     fun startTracking(
@@ -280,9 +281,11 @@ class TimeViewModel(
         dimensionLabel: String,
         taskId: String? = null,
         startedAt: LocalDateTime = LocalDateTime.now(),
+        focusNote: String? = null,
         onSuccess: (() -> Unit)? = null,
     ) {
         val normalizedTaskId = taskId?.trim()?.takeIf { it.isNotEmpty() }
+        val normalizedFocusNote = focusNote?.trim()?.takeIf { it.isNotEmpty() }
         logger.i(
             "TimeViewModel.startTracking",
             "Starting tracking",
@@ -305,6 +308,7 @@ class TimeViewModel(
                             dimensionId = dimensionId,
                             taskId = normalizedTaskId,
                             startedAt = startedAt,
+                            focusNote = normalizedFocusNote,
                         )
                     val entry = timeEntryRepository.startTimeEntry(input)
                     logger.i(
