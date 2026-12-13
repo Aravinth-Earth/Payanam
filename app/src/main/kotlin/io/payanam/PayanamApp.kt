@@ -54,9 +54,11 @@ import io.payanam.service.UnlockRestore
 import io.payanam.shared.logging.AppLogger
 import io.payanam.shared.logging.CrashBreadcrumbs
 import io.payanam.ui.logging.DebugLoggingPrefs
+import io.payanam.widget.TimeTrackingWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
@@ -91,6 +93,20 @@ class PayanamApp : Application() {
         AppLogger.install(logger)
         // A boot broadcast that ran before the first unlock could not read the database; this retries on that unlock.
         UnlockRestore(sessionManager.isOpen) { trackingRestorer.restore(this@PayanamApp) }.start(appScope)
+        // A live widget must redraw the moment the DB session opens or closes, not on the next periodic update.
+        appScope.launch {
+            var wasOpen = false
+            sessionManager.isOpen.collect { isOpen ->
+                if (wasOpen != isOpen) {
+                    logger.i(
+                        "PayanamApp.sessionTransition",
+                        if (isOpen) "Database session opened; refreshing widget" else "Database session closed; refreshing widget",
+                    )
+                    TimeTrackingWidgetProvider.requestUpdate(this@PayanamApp)
+                }
+                wasOpen = isOpen
+            }
+        }
         // Crash-safe breadcrumb store: installed here rather than lazily, because a ViewModel or an
         // injected component can record a breadcrumb before any Activity is composed.
         CrashBreadcrumbs.install(SharedPreferencesBreadcrumbStore(this))
