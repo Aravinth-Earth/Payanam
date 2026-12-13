@@ -11,12 +11,16 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.graphics.ColorUtils
 import dagger.hilt.android.AndroidEntryPoint
 import io.payanam.MainActivity
 import io.payanam.R
 import io.payanam.common.logging.UnifiedLogger
+import io.payanam.core.ui.model.DimensionIconCatalog
+import io.payanam.core.ui.model.DimensionIconOption
 import io.payanam.core.ui.text.uiStringsFor
 import io.payanam.database.session.DatabaseSessionManager
 import io.payanam.domain.model.ConfiguredLifeDimension
@@ -35,6 +39,7 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * Time Tracking Widget Provider.
@@ -63,18 +68,19 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
     private val logger = UnifiedLogger.getInstance()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private data class WidgetThemePalette(
+    internal data class WidgetThemePalette(
         val backgroundDrawableRes: Int,
+        val lockedBackgroundDrawableRes: Int,
         val primaryTextColor: Int,
         val secondaryTextColor: Int,
-        val activeStatusColor: Int,
-        val idleStatusColor: Int,
         val actionIconColor: Int,
+        val buttonGlyphColor: Int,
     )
 
     private data class DimensionVisual(
         val label: String,
         val color: Int,
+        val icon: DimensionIconOption?,
     )
 
     companion object {
@@ -103,8 +109,8 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * Redraws each widget: active state (task title, dimension chip, running
-     * chronometer, stop action) or idle prompt with quick-start action.
+     * Redraws each widget: active state (dimension line, large chronometer,
+     * stop action) or idle prompt with quick-start action.
      */
     override fun onUpdate(
         context: Context,
@@ -149,19 +155,24 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
     ) {
         scope.launch {
             try {
+                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, Int.MAX_VALUE)
+                val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                val density = widgetDensityForSize(minWidthDp, minHeightDp)
+
                 if (!sessionManager.isDbOpen()) {
-                    // Every read below goes through requireDatabase and throws while the session is closed,
-                    // which leaves the previous RemoteViews (and its pre-boot chronometer) on screen. Render
-                    // the idle layout from static resources instead of querying.
+                    // Reads below go through requireDatabase and throw while the session is closed.
+                    // Render the locked surface from static resources instead of querying.
                     val lockedViews = RemoteViews(context.packageName, R.layout.widget_time_tracking)
                     val lockedPalette = fallbackThemePalette(context)
                     applyThemePalette(lockedViews, lockedPalette)
-                    applyIdleState(context, lockedViews, lockedPalette)
+                    applyDensity(context, lockedViews, density, minWidthDp, minHeightDp)
+                    applyLockedState(context, lockedViews, lockedPalette)
                     applyClickIntents(context, lockedViews, appWidgetId, isTrackingActive = false)
                     appWidgetManager.updateAppWidget(appWidgetId, lockedViews)
                     logger.d(
                         "TimeTrackingWidget.updateWidget",
-                        "Rendered idle widget; database session is closed",
+                        "Rendered locked widget; database session is closed",
                         mapOf(
                             "widgetId" to appWidgetId,
                         ),
@@ -174,26 +185,27 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
                 val themePalette = resolveThemePalette(context)
                 applyThemePalette(views, themePalette)
+                applyDensity(context, views, density, minWidthDp, minHeightDp)
                 val configuredDimensions = lifeDimensionCatalogRepository.observeAllDimensions().first()
                 if (activeEntry != null) {
                     // Tracking is active
+                    views.setViewVisibility(R.id.widget_running_group, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_idle_group, View.GONE)
+                    views.setViewVisibility(R.id.widget_locked_group, View.GONE)
                     val trackedTask = activeEntry.taskId?.let { taskId ->
                         runCatching { taskRepository.getTaskById(taskId) }.getOrNull()
                     }
-                    val title = when {
-                        trackedTask != null && trackedTask.recurrenceEnabled -> context.getString(
-                            R.string.widget_tracking_title_habit,
-                            trackedTask.title,
+                    val showTaskTitle = shouldShowTaskTitle(minWidthDp, minHeightDp, trackedTask != null)
+                    views.setViewVisibility(
+                        R.id.widget_task_title,
+                        if (showTaskTitle) View.VISIBLE else View.GONE,
+                    )
+                    val trackedTaskTitle = trackedTask?.title
+                    if (showTaskTitle && trackedTaskTitle != null) {
+                        views.setTextViewText(
+                            R.id.widget_task_title,
+                            context.getString(R.string.widget_tracking_title_secondary, trackedTaskTitle),
                         )
-
-                        trackedTask != null -> context.getString(
-                            R.string.widget_tracking_title_task,
-                            trackedTask.title,
-                        )
-
-                        activeEntry.taskId != null -> context.getString(R.string.widget_tracking_title_linked)
-
-                        else -> context.getString(R.string.widget_tracking_title_general)
                     }
                     val dimensionVisual = resolveDimensionVisual(
                         context = context,
@@ -206,27 +218,23 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
                         .coerceAtLeast(0L)
                     val chronometerBase = SystemClock.elapsedRealtime() - elapsedMillis
 
-                    views.setTextViewText(R.id.widget_task_title, title)
                     views.setTextViewText(R.id.widget_dimension, dimensionVisual.label)
-                    views.setTextViewText(
-                        R.id.widget_status,
-                        context.getString(R.string.widget_tracking_status_active),
-                    )
-                    views.setImageViewResource(
-                        R.id.widget_action_icon,
-                        android.R.drawable.ic_menu_close_clear_cancel,
-                    )
-                    views.setInt(R.id.widget_action_icon, "setColorFilter", themePalette.actionIconColor)
-                    views.setInt(R.id.widget_dimension_chip, "setColorFilter", dimensionVisual.color)
-                    views.setTextColor(R.id.widget_duration_chronometer, dimensionVisual.color)
-                    views.setTextColor(R.id.widget_status, themePalette.activeStatusColor)
-                    views.setViewVisibility(R.id.widget_duration_chronometer, View.VISIBLE)
-                    views.setViewVisibility(R.id.widget_duration_text, View.GONE)
+                    applyDimensionIcon(context, views, dimensionVisual.color, dimensionVisual.icon)
+                    views.setTextColor(R.id.widget_task_title, taskTitleTintColor(dimensionVisual.color))
                     views.setChronometer(
                         R.id.widget_duration_chronometer,
                         chronometerBase,
                         "%s",
                         true,
+                    )
+                    applyActionButton(
+                        context = context,
+                        views = views,
+                        circleRes = R.drawable.widget_action_circle,
+                        circleColor = dimensionVisual.color,
+                        glyphRes = android.R.drawable.ic_menu_close_clear_cancel,
+                        glyphColor = Color.WHITE,
+                        contentDescriptionRes = R.string.loc_stop_tracking,
                     )
                 } else {
                     // No active tracking
@@ -259,44 +267,64 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
     }
 
     /** Applies the idle layout: no active entry, so nothing here depends on stored data. */
-    private fun applyIdleState(
+    internal fun applyIdleState(
         context: Context,
         views: RemoteViews,
         themePalette: WidgetThemePalette,
     ) {
+        views.setViewVisibility(R.id.widget_running_group, View.GONE)
+        views.setViewVisibility(R.id.widget_locked_group, View.GONE)
+        views.setViewVisibility(R.id.widget_idle_group, View.VISIBLE)
         views.setTextViewText(
-            R.id.widget_task_title,
+            R.id.widget_idle_text,
             context.getString(R.string.widget_tracking_no_active),
         )
-        views.setTextViewText(
-            R.id.widget_dimension,
-            context.getString(R.string.widget_tracking_tap_to_start),
-        )
-        views.setTextViewText(
-            R.id.widget_status,
-            context.getString(R.string.widget_tracking_status_idle),
-        )
-        views.setTextViewText(
-            R.id.widget_duration_text,
-            context.getString(R.string.widget_tracking_duration_placeholder),
-        )
-        views.setImageViewResource(R.id.widget_action_icon, android.R.drawable.ic_media_play)
-        views.setInt(R.id.widget_action_icon, "setColorFilter", themePalette.actionIconColor)
-        views.setInt(R.id.widget_dimension_chip, "setColorFilter", themePalette.secondaryTextColor)
-        views.setTextColor(R.id.widget_duration_text, themePalette.primaryTextColor)
-        views.setTextColor(R.id.widget_status, themePalette.idleStatusColor)
-        views.setViewVisibility(R.id.widget_duration_chronometer, View.GONE)
-        views.setViewVisibility(R.id.widget_duration_text, View.VISIBLE)
-        // Paused chronometer: an idle widget must not keep counting from a previous boot.
-        views.setChronometer(
-            R.id.widget_duration_chronometer,
-            SystemClock.elapsedRealtime(),
-            "%s",
-            false,
+        applyActionButton(
+            context = context,
+            views = views,
+            circleRes = R.drawable.widget_action_circle,
+            circleColor = themePalette.actionIconColor,
+            glyphRes = android.R.drawable.ic_media_play,
+            glyphColor = themePalette.buttonGlyphColor,
+            contentDescriptionRes = R.string.loc_start_tracking,
         )
     }
 
-    /** Wires the container tap to the quick picker and the action icon to stop or start. */
+    /** Applies the locked layout: database session closed, so only the unlock affordance is safe. */
+    internal fun applyLockedState(
+        context: Context,
+        views: RemoteViews,
+        themePalette: WidgetThemePalette,
+    ) {
+        views.setInt(
+            R.id.widget_container,
+            "setBackgroundResource",
+            themePalette.lockedBackgroundDrawableRes,
+        )
+        views.setViewVisibility(R.id.widget_running_group, View.GONE)
+        views.setViewVisibility(R.id.widget_idle_group, View.GONE)
+        views.setViewVisibility(R.id.widget_locked_group, View.VISIBLE)
+        views.setTextViewText(
+            R.id.widget_locked_title,
+            context.getString(R.string.widget_state_locked),
+        )
+        views.setTextViewText(
+            R.id.widget_locked_body_text,
+            context.getString(R.string.widget_locked_body),
+        )
+        views.setInt(R.id.widget_lock_icon, "setColorFilter", themePalette.secondaryTextColor)
+        applyActionButton(
+            context = context,
+            views = views,
+            circleRes = R.drawable.widget_action_circle_outline,
+            circleColor = themePalette.actionIconColor,
+            glyphRes = android.R.drawable.ic_lock_idle_lock,
+            glyphColor = themePalette.actionIconColor,
+            contentDescriptionRes = R.string.db_passphrase_unlock_action,
+        )
+    }
+
+    /** Wires the container tap to the quick picker and the action button to stop or open. */
     private fun applyClickIntents(
         context: Context,
         views: RemoteViews,
@@ -311,23 +339,63 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
             ),
         )
         if (isTrackingActive) {
-            // Active state: icon stops tracking
             views.setOnClickPendingIntent(
-                R.id.widget_action_icon,
+                R.id.widget_action_button,
                 createOpenTimeStopTrackingPendingIntent(
                     context = context,
                     requestCode = appWidgetId * 10 + 2,
                 ),
             )
         } else {
-            // Idle state: icon opens quick picker
             views.setOnClickPendingIntent(
-                R.id.widget_action_icon,
+                R.id.widget_action_button,
                 createOpenTimeQuickPickPendingIntent(
                     context = context,
                     requestCode = appWidgetId * 10 + 3,
                 ),
             )
+        }
+    }
+
+    /** Configures the circular action button: fill/outline circle plus a centred glyph. */
+    private fun applyActionButton(
+        context: Context,
+        views: RemoteViews,
+        circleRes: Int,
+        circleColor: Int,
+        glyphRes: Int,
+        glyphColor: Int,
+        contentDescriptionRes: Int,
+    ) {
+        views.setImageViewResource(R.id.widget_action_circle, circleRes)
+        views.setInt(R.id.widget_action_circle, "setColorFilter", circleColor)
+        views.setImageViewResource(R.id.widget_action_icon, glyphRes)
+        views.setInt(R.id.widget_action_icon, "setColorFilter", glyphColor)
+        views.setContentDescription(
+            R.id.widget_action_button,
+            context.getString(contentDescriptionRes),
+        )
+    }
+
+    /** Renders the dimension's rasterised icon, or the colour dot when the icon cannot be drawn. */
+    internal fun applyDimensionIcon(
+        context: Context,
+        views: RemoteViews,
+        color: Int,
+        icon: DimensionIconOption?,
+    ) {
+        val sizePx = (DIMENSION_ICON_SIZE_DP * context.resources.displayMetrics.density).roundToInt()
+        val bitmap = icon?.let {
+            DimensionIconRasteriser.rasterise(context, it.key, it.imageVector, color, sizePx)
+        }
+        if (bitmap != null) {
+            views.setImageViewBitmap(R.id.widget_dimension_icon, bitmap)
+            views.setViewVisibility(R.id.widget_dimension_icon, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_dimension_chip, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.widget_dimension_icon, View.GONE)
+            views.setViewVisibility(R.id.widget_dimension_chip, View.VISIBLE)
+            views.setInt(R.id.widget_dimension_chip, "setColorFilter", color)
         }
     }
 
@@ -344,20 +412,20 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
 
     private fun darkThemePalette(): WidgetThemePalette = WidgetThemePalette(
         backgroundDrawableRes = R.drawable.widget_background_dark,
+        lockedBackgroundDrawableRes = R.drawable.widget_background_locked_dark,
         primaryTextColor = Color.parseColor("#F6F7FB"),
         secondaryTextColor = Color.parseColor("#B5B9C8"),
-        activeStatusColor = Color.parseColor("#92E0A7"),
-        idleStatusColor = Color.parseColor("#B5B9C8"),
         actionIconColor = Color.parseColor("#EDEFF5"),
+        buttonGlyphColor = Color.parseColor("#1B1F2A"),
     )
 
     private fun lightThemePalette(): WidgetThemePalette = WidgetThemePalette(
         backgroundDrawableRes = R.drawable.widget_background_light,
+        lockedBackgroundDrawableRes = R.drawable.widget_background_locked,
         primaryTextColor = Color.parseColor("#1B1F2A"),
         secondaryTextColor = Color.parseColor("#5E6578"),
-        activeStatusColor = Color.parseColor("#1F8A4C"),
-        idleStatusColor = Color.parseColor("#5E6578"),
         actionIconColor = Color.parseColor("#2F3A52"),
+        buttonGlyphColor = Color.parseColor("#FFFFFFFF"),
     )
 
     private suspend fun resolveDimensionVisual(
@@ -371,6 +439,9 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
             candidate.id == dimensionId ||
                 (!canonicalId.isNullOrBlank() && DimensionTaxonomyCatalog.fromCanonicalId(candidate.id)?.id == canonicalId)
         }
+        val icon = runCatching {
+            DimensionIconCatalog.resolve(configuredDimension?.iconKey, dimensionId = dimensionId)
+        }.getOrNull()
         if (configuredDimension == null) {
             logger.w(
                 "TimeTrackingWidget.resolveDimensionVisual",
@@ -383,6 +454,7 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
             return DimensionVisual(
                 label = dimensionDisplayName,
                 color = defaultUnknownDimensionColor(),
+                icon = icon,
             )
         }
         val preferredLanguageTag = when (appSettingsRepository.getSetting(KEY_APP_LANGUAGE)) {
@@ -398,13 +470,42 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
         )
         val effectiveColor = parseColorOrNull(configuredDimension.colorHex)
             ?: defaultDimensionColor(canonicalId)
-        return DimensionVisual(label = effectiveLabel, color = effectiveColor)
+        return DimensionVisual(label = effectiveLabel, color = effectiveColor, icon = icon)
     }
 
-    private fun applyThemePalette(views: RemoteViews, palette: WidgetThemePalette) {
+    internal fun applyThemePalette(views: RemoteViews, palette: WidgetThemePalette) {
         views.setInt(R.id.widget_container, "setBackgroundResource", palette.backgroundDrawableRes)
-        views.setTextColor(R.id.widget_task_title, palette.primaryTextColor)
-        views.setTextColor(R.id.widget_dimension, palette.secondaryTextColor)
+        views.setTextColor(R.id.widget_task_title, palette.secondaryTextColor)
+        views.setTextColor(R.id.widget_dimension, palette.primaryTextColor)
+        views.setTextColor(R.id.widget_duration_chronometer, palette.primaryTextColor)
+        views.setTextColor(R.id.widget_idle_text, palette.primaryTextColor)
+        views.setTextColor(R.id.widget_locked_title, palette.primaryTextColor)
+        views.setTextColor(R.id.widget_locked_body_text, palette.secondaryTextColor)
+    }
+
+    /** Applies the density-specific root padding and running-state text sizes for the granted size. */
+    internal fun applyDensity(
+        context: Context,
+        views: RemoteViews,
+        density: WidgetDensity,
+        minWidthDp: Int,
+        minHeightDp: Int,
+    ) {
+        val metrics = context.resources.displayMetrics
+        val horizontalPaddingPx = (density.horizontalPaddingDp * metrics.density).roundToInt()
+        val verticalPaddingPx = (density.verticalPaddingDp * metrics.density).roundToInt()
+        views.setViewPadding(
+            R.id.widget_container,
+            horizontalPaddingPx,
+            verticalPaddingPx,
+            horizontalPaddingPx,
+            verticalPaddingPx,
+        )
+        views.setTextViewTextSize(
+            R.id.widget_dimension,
+            TypedValue.COMPLEX_UNIT_SP,
+            nameSizeSpForSize(minWidthDp, density),
+        )
     }
 
     private fun parseColorOrNull(rawColor: String?): Int? {
@@ -486,7 +587,7 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun createOpenTimeQuickPickIntent(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
+    internal fun createOpenTimeQuickPickIntent(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         putExtra(MainActivity.EXTRA_NAVIGATE_TO, MainActivity.NAV_TARGET_TIME)
         putExtra(MainActivity.EXTRA_OPEN_TIME_QUICK_START, true)
@@ -494,13 +595,57 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
         putExtra(MainActivity.EXTRA_NAV_SOURCE, WIDGET_NAV_SOURCE)
     }
 
-    private fun createOpenTimeStopTrackingIntent(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
+    internal fun createOpenTimeStopTrackingIntent(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         putExtra(MainActivity.EXTRA_NAVIGATE_TO, MainActivity.NAV_TARGET_TIME)
         putExtra(MainActivity.EXTRA_OPEN_TIME_QUICK_START, false)
         putExtra(MainActivity.EXTRA_OPEN_TIME_STOP_TRACKING, true)
         putExtra(MainActivity.EXTRA_NAV_SOURCE, WIDGET_NAV_SOURCE)
     }
+}
+
+private const val SMALL_WIDGET_MIN_WIDTH_DP = 250
+private const val DIMENSION_ICON_SIZE_DP = 20f
+private const val ROOMY_MIN_WIDTH_DP = 250
+private const val ROOMY_MIN_HEIGHT_DP = 100
+private const val NARROW_NAME_MAX_WIDTH_DP = 200
+private const val NARROW_NAME_SP = 13f
+private const val TASK_TITLE_WHITE_BLEND_AMOUNT = 0.45f
+
+internal enum class WidgetDensity(
+    val nameSizeSp: Float,
+    val horizontalPaddingDp: Int,
+    val verticalPaddingDp: Int,
+) {
+    // M3 roles: COMPACT = Title Small, ROOMY = Title Medium.
+    COMPACT(nameSizeSp = 14f, horizontalPaddingDp = 12, verticalPaddingDp = 8),
+    ROOMY(nameSizeSp = 16f, horizontalPaddingDp = 12, verticalPaddingDp = 12),
+}
+
+internal fun widgetDensityForSize(minWidthDp: Int, minHeightDp: Int): WidgetDensity =
+    if (minWidthDp >= ROOMY_MIN_WIDTH_DP && minHeightDp >= ROOMY_MIN_HEIGHT_DP) {
+        WidgetDensity.ROOMY
+    } else {
+        WidgetDensity.COMPACT
+    }
+
+internal fun nameSizeSpForSize(minWidthDp: Int, density: WidgetDensity): Float =
+    if (minWidthDp < NARROW_NAME_MAX_WIDTH_DP) NARROW_NAME_SP else density.nameSizeSp
+
+internal fun taskTitleTintColor(dimensionColor: Int): Int =
+    ColorUtils.blendARGB(dimensionColor, Color.WHITE, TASK_TITLE_WHITE_BLEND_AMOUNT)
+
+internal fun shouldHideTaskTitle(minWidthDp: Int): Boolean = minWidthDp < SMALL_WIDGET_MIN_WIDTH_DP
+
+internal fun shouldShowTaskTitle(
+    minWidthDp: Int,
+    minHeightDp: Int,
+    hasLinkedTask: Boolean,
+): Boolean {
+    if (!hasLinkedTask || shouldHideTaskTitle(minWidthDp)) {
+        return false
+    }
+    return widgetDensityForSize(minWidthDp, minHeightDp) == WidgetDensity.ROOMY
 }
 
 internal fun resolveWidgetDimensionLabel(

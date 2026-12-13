@@ -4,11 +4,33 @@ package io.payanam.widget
 
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
+import android.os.LocaleList
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Chronometer
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RemoteViews
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
+import io.payanam.MainActivity
+import io.payanam.R
 import io.payanam.common.logging.UnifiedLogger
 import io.payanam.domain.model.ConfiguredLifeDimension
 import io.payanam.domain.model.DimensionTaxonomyCatalog
+import java.util.Locale
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,4 +105,330 @@ class TimeTrackingWidgetProviderRegressionTest {
         )
         assertEquals("Deep Work", label)
     }
+
+    @Test
+    fun `closed session renders locked state and never the idle text`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        TimeTrackingWidgetProvider().applyLockedState(context, views, testPalette())
+
+        val root = views.apply(context, FrameLayout(context))
+
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.widget_locked_group).visibility)
+        assertEquals(View.GONE, root.findViewById<View>(R.id.widget_idle_group).visibility)
+        assertEquals(View.GONE, root.findViewById<View>(R.id.widget_running_group).visibility)
+
+        val lockedTitle = root.findViewById<TextView>(R.id.widget_locked_title)
+        assertEquals(context.getString(R.string.widget_state_locked), lockedTitle.text.toString())
+        val lockedBody = root.findViewById<TextView>(R.id.widget_locked_body_text)
+        assertEquals(context.getString(R.string.widget_locked_body), lockedBody.text.toString())
+        assertTrue(
+            "Locked surface must not show the idle text",
+            lockedTitle.text.toString() != context.getString(R.string.widget_tracking_no_active),
+        )
+    }
+
+    @Test
+    fun `locked and idle groups fill the granted cell height`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        val root = views.apply(context, FrameLayout(context))
+
+        assertEquals(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            root.findViewById<View>(R.id.widget_locked_group).layoutParams.height,
+        )
+        assertEquals(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            root.findViewById<View>(R.id.widget_idle_group).layoutParams.height,
+        )
+    }
+
+    @Test
+    fun `locked body wraps to two lines instead of ellipsising`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        val root = views.apply(context, FrameLayout(context))
+
+        val lockedBody = root.findViewById<TextView>(R.id.widget_locked_body_text)
+        assertTrue("locked body must allow wrapping", lockedBody.maxLines >= 2)
+        assertTrue("locked body must not ellipsise", lockedBody.ellipsize != TextUtils.TruncateAt.END)
+    }
+
+    @Test
+    fun `no explanatory line in locked or idle ellipsises on a single line`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        val root = views.apply(context, FrameLayout(context))
+
+        val explanatoryLines = listOf(
+            root.findViewById<TextView>(R.id.widget_locked_body_text),
+            root.findViewById<TextView>(R.id.widget_idle_text),
+        )
+        explanatoryLines.forEach { line ->
+            assertFalse(
+                "explanatory line must not ellipsise on a single line",
+                line.ellipsize == TextUtils.TruncateAt.END && line.maxLines == 1,
+            )
+        }
+    }
+
+    @Test
+    fun `circular action button is present in the layout`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+
+        val root = views.apply(context, FrameLayout(context))
+
+        assertNotNull(root.findViewById<View>(R.id.widget_action_button))
+        assertNotNull(root.findViewById<ImageView>(R.id.widget_action_circle))
+        assertNotNull(root.findViewById<ImageView>(R.id.widget_action_icon))
+    }
+
+    @Test
+    fun `width rule hides the task title below 250dp`() {
+        assertTrue(shouldHideTaskTitle(146))
+        assertTrue(shouldHideTaskTitle(249))
+        assertFalse(shouldHideTaskTitle(250))
+        assertFalse(shouldHideTaskTitle(530))
+    }
+
+    @Test
+    fun `density bucket is chosen from both axes`() {
+        assertEquals(WidgetDensity.COMPACT, widgetDensityForSize(minWidthDp = 181, minHeightDp = 129))
+        assertEquals(WidgetDensity.ROOMY, widgetDensityForSize(minWidthDp = 260, minHeightDp = 129))
+        assertEquals(WidgetDensity.COMPACT, widgetDensityForSize(minWidthDp = 260, minHeightDp = 72))
+        assertEquals(WidgetDensity.ROOMY, widgetDensityForSize(minWidthDp = 250, minHeightDp = 100))
+    }
+
+    @Test
+    fun `idle copy stays short relative to the locked title`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        assertIdleCopyWithinRatio(context, "en")
+        assertIdleCopyWithinRatio(context, "ta")
+    }
+
+    @Test
+    fun `density buckets carry the expected name sizes and padding`() {
+        assertEquals(14f, WidgetDensity.COMPACT.nameSizeSp, 0f)
+        assertEquals(12, WidgetDensity.COMPACT.horizontalPaddingDp)
+        // 8dp vertical keeps compact content inside a literal 72dp cell.
+        assertEquals(8, WidgetDensity.COMPACT.verticalPaddingDp)
+
+        assertEquals(16f, WidgetDensity.ROOMY.nameSizeSp, 0f)
+        assertEquals(12, WidgetDensity.ROOMY.horizontalPaddingDp)
+        assertEquals(12, WidgetDensity.ROOMY.verticalPaddingDp)
+    }
+
+    @Test
+    fun `name drops to 13sp below 200dp and keeps density size otherwise`() {
+        assertEquals(13f, nameSizeSpForSize(minWidthDp = 181, density = WidgetDensity.COMPACT), 0f)
+        assertEquals(13f, nameSizeSpForSize(minWidthDp = 199, density = WidgetDensity.COMPACT), 0f)
+        assertEquals(14f, nameSizeSpForSize(minWidthDp = 200, density = WidgetDensity.COMPACT), 0f)
+        assertEquals(14f, nameSizeSpForSize(minWidthDp = 249, density = WidgetDensity.COMPACT), 0f)
+        assertEquals(16f, nameSizeSpForSize(minWidthDp = 250, density = WidgetDensity.ROOMY), 0f)
+    }
+
+    @Test
+    fun `chronometer autosizes within 16-36sp and never wraps`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        val root = views.apply(context, FrameLayout(context))
+        val chronometer = root.findViewById<Chronometer>(R.id.widget_duration_chronometer)
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+
+        assertEquals(1, chronometer.maxLines)
+        assertEquals(TextView.AUTO_SIZE_TEXT_TYPE_UNIFORM, chronometer.autoSizeTextType)
+        assertEquals(16f, chronometer.autoSizeMinTextSize / scaledDensity, 0.5f)
+        assertEquals(36f, chronometer.autoSizeMaxTextSize / scaledDensity, 0.5f)
+        assertEquals(2f, chronometer.autoSizeStepGranularity / scaledDensity, 0.5f)
+    }
+
+    @Test
+    fun `compact density at narrow width renders a 13sp name`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        TimeTrackingWidgetProvider().applyDensity(context, views, WidgetDensity.COMPACT, minWidthDp = 146, minHeightDp = 72)
+        val root = views.apply(context, FrameLayout(context))
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+        assertEquals(13f, root.findViewById<TextView>(R.id.widget_dimension).textSize / scaledDensity, 0.01f)
+    }
+
+    @Test
+    fun `roomy density renders 16sp name and 12sp task title`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        TimeTrackingWidgetProvider().applyDensity(context, views, WidgetDensity.ROOMY, minWidthDp = 250, minHeightDp = 100)
+        val root = views.apply(context, FrameLayout(context))
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+        assertEquals(16f, root.findViewById<TextView>(R.id.widget_dimension).textSize / scaledDensity, 0.01f)
+        assertEquals(12f, root.findViewById<TextView>(R.id.widget_task_title).textSize / scaledDensity, 0.01f)
+    }
+
+    @Test
+    fun `narrow 181x129 cell renders a 13sp name`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        TimeTrackingWidgetProvider().applyDensity(context, views, WidgetDensity.COMPACT, minWidthDp = 181, minHeightDp = 129)
+        val root = views.apply(context, FrameLayout(context))
+        val scaledDensity = context.resources.displayMetrics.scaledDensity
+        assertEquals(13f, root.findViewById<TextView>(R.id.widget_dimension).textSize / scaledDensity, 0.01f)
+    }
+
+    @Test
+    fun `task line is hidden in compact even when a task is linked`() {
+        assertFalse(shouldShowTaskTitle(minWidthDp = 250, minHeightDp = 72, hasLinkedTask = true))
+        assertFalse(shouldShowTaskTitle(minWidthDp = 250, minHeightDp = 99, hasLinkedTask = true))
+        assertTrue(shouldShowTaskTitle(minWidthDp = 250, minHeightDp = 100, hasLinkedTask = true))
+        assertTrue(shouldShowTaskTitle(minWidthDp = 250, minHeightDp = 129, hasLinkedTask = true))
+    }
+
+    @Test
+    fun `task line still respects the width rule and linked task`() {
+        assertFalse(shouldShowTaskTitle(minWidthDp = 146, minHeightDp = 129, hasLinkedTask = true))
+        assertFalse(shouldShowTaskTitle(minWidthDp = 250, minHeightDp = 129, hasLinkedTask = false))
+    }
+
+    @Test
+    fun `action button exposes a 48dp touch target with a 40dp circle`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        val root = views.apply(context, FrameLayout(context))
+        val button = root.findViewById<FrameLayout>(R.id.widget_action_button)
+        val circle = root.findViewById<ImageView>(R.id.widget_action_circle)
+        val density = context.resources.displayMetrics.density
+        assertEquals((48 * density).roundToInt(), button.layoutParams.width)
+        assertEquals((48 * density).roundToInt(), button.layoutParams.height)
+        assertEquals((40 * density).roundToInt(), circle.layoutParams.width)
+        assertEquals((40 * density).roundToInt(), circle.layoutParams.height)
+    }
+
+    @Test
+    fun `running idle and locked groups are centred vertically`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        val root = views.apply(context, FrameLayout(context))
+
+        val groups = listOf(
+            root.findViewById<LinearLayout>(R.id.widget_running_group),
+            root.findViewById<LinearLayout>(R.id.widget_idle_group),
+            root.findViewById<LinearLayout>(R.id.widget_locked_group),
+        )
+        groups.forEach { group ->
+            assertEquals(Gravity.CENTER_VERTICAL, group.gravity and Gravity.CENTER_VERTICAL)
+        }
+    }
+
+    @Test
+    fun `running group combines icon and name on one row and keeps no weighted spacer`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        views.setViewVisibility(R.id.widget_running_group, View.VISIBLE)
+        views.setViewVisibility(R.id.widget_idle_group, View.GONE)
+        views.setViewVisibility(R.id.widget_locked_group, View.GONE)
+        val root = views.apply(context, FrameLayout(context))
+
+        val runningGroup = root.findViewById<LinearLayout>(R.id.widget_running_group)
+        for (i in 0 until runningGroup.childCount) {
+            val lp = runningGroup.getChildAt(i).layoutParams as? LinearLayout.LayoutParams
+            assertTrue("running group must carry no weighted spacer", lp == null || lp.weight == 0f)
+        }
+
+        val timerRow = runningGroup.getChildAt(runningGroup.childCount - 1)
+        assertEquals(R.id.widget_timer_row, timerRow.id)
+
+        val dimensionRow = root.findViewById<View>(R.id.widget_dimension_row)
+        val icon = root.findViewById<View>(R.id.widget_dimension_icon)
+        assertTrue("dimension icon must sit on the name row", icon.parent === dimensionRow)
+
+        val chronometer = root.findViewById<Chronometer>(R.id.widget_duration_chronometer)
+        assertTrue("timer must sit on its own row", chronometer.parent === timerRow)
+    }
+
+    @Test
+    fun `running action remains the stop tracking intent`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val provider = TimeTrackingWidgetProvider()
+        val intent = provider.createOpenTimeStopTrackingIntent(context)
+        assertTrue(intent.getBooleanExtra(MainActivity.EXTRA_OPEN_TIME_STOP_TRACKING, false))
+        assertFalse(intent.getBooleanExtra(MainActivity.EXTRA_OPEN_TIME_QUICK_START, true))
+    }
+
+    @Test
+    fun `idle action remains the quick pick intent`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val provider = TimeTrackingWidgetProvider()
+        val intent = provider.createOpenTimeQuickPickIntent(context)
+        assertTrue(intent.getBooleanExtra(MainActivity.EXTRA_OPEN_TIME_QUICK_START, false))
+        assertFalse(intent.getBooleanExtra(MainActivity.EXTRA_OPEN_TIME_STOP_TRACKING, true))
+    }
+
+    @Test
+    fun `icon fallback shows the colour dot when no icon is available`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        TimeTrackingWidgetProvider().applyDimensionIcon(context, views, Color.parseColor("#3F6BF0"), null)
+        val root = views.apply(context, FrameLayout(context))
+        assertEquals(View.GONE, root.findViewById<View>(R.id.widget_dimension_icon).visibility)
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.widget_dimension_chip).visibility)
+    }
+
+    @Test
+    fun `name and timer use the primary text colour and never the dimension colour`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val palette = colourPalette()
+        val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+        TimeTrackingWidgetProvider().applyThemePalette(views, palette)
+        val root = views.apply(context, FrameLayout(context))
+
+        val name = root.findViewById<TextView>(R.id.widget_dimension)
+        val timer = root.findViewById<Chronometer>(R.id.widget_duration_chronometer)
+        assertEquals(palette.primaryTextColor, name.currentTextColor)
+        assertEquals(palette.primaryTextColor, timer.currentTextColor)
+        assertNotEquals("name must not carry the dimension colour", palette.actionIconColor, name.currentTextColor)
+        assertNotEquals("timer must not carry the dimension colour", palette.actionIconColor, timer.currentTextColor)
+    }
+
+    @Test
+    fun `task title tint is a lighter shade of the dimension colour`() {
+        val dimensionColor = Color.parseColor("#3F6BF0")
+        val tint = taskTitleTintColor(dimensionColor)
+        assertEquals(ColorUtils.blendARGB(dimensionColor, Color.WHITE, 0.45f), tint)
+        assertTrue(
+            "tint must be lighter than the dimension colour",
+            Color.luminance(tint) > Color.luminance(dimensionColor),
+        )
+    }
+
+    private fun assertIdleCopyWithinRatio(context: Context, languageTag: String) {
+        val config = Configuration(context.resources.configuration)
+        config.setLocales(LocaleList.forLanguageTags(languageTag))
+        val localized = context.createConfigurationContext(config)
+        val idle = localized.getString(R.string.widget_tracking_no_active)
+        val locked = localized.getString(R.string.widget_state_locked)
+        assertTrue(
+            "idle copy ($languageTag) must not exceed twice the locked title length",
+            idle.length <= locked.length * 2,
+        )
+    }
+
+    private fun testPalette(): TimeTrackingWidgetProvider.WidgetThemePalette =
+        TimeTrackingWidgetProvider.WidgetThemePalette(
+            backgroundDrawableRes = R.drawable.widget_background_dark,
+            lockedBackgroundDrawableRes = R.drawable.widget_background_locked_dark,
+            primaryTextColor = 0,
+            secondaryTextColor = 0,
+            actionIconColor = 0,
+            buttonGlyphColor = 0,
+        )
+
+    private fun colourPalette(): TimeTrackingWidgetProvider.WidgetThemePalette =
+        TimeTrackingWidgetProvider.WidgetThemePalette(
+            backgroundDrawableRes = R.drawable.widget_background_dark,
+            lockedBackgroundDrawableRes = R.drawable.widget_background_locked_dark,
+            primaryTextColor = Color.parseColor("#112233"),
+            secondaryTextColor = Color.parseColor("#445566"),
+            actionIconColor = Color.parseColor("#FF0000"),
+            buttonGlyphColor = Color.parseColor("#00FF00"),
+        )
 }
