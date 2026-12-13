@@ -43,10 +43,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.payanam.core.ui.components.DimensionCompactBadge
+import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.model.DimensionIconCatalog
 import io.payanam.core.ui.model.DimensionIconOption
 import io.payanam.core.ui.platform.GateBackHandler
@@ -162,7 +164,8 @@ fun TimeStartSheet(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                    ) { },
+                    ) { }
+                    .testTag(TestTags.Time.START_SHEET),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             shadowElevation = 8.dp,
@@ -203,16 +206,19 @@ fun TimeStartSheet(
                         selected = mode == StartSheetMode.HABIT,
                         onClick = { switchMode(StartSheetMode.HABIT) },
                         label = { Text(strings.locHabit) },
+                        modifier = Modifier.testTag(TestTags.Time.START_SHEET_MODE_HABIT),
                     )
                     FilterChip(
                         selected = mode == StartSheetMode.TASK,
                         onClick = { switchMode(StartSheetMode.TASK) },
                         label = { Text(strings.locTask) },
+                        modifier = Modifier.testTag(TestTags.Time.START_SHEET_MODE_TASK),
                     )
                     FilterChip(
                         selected = mode == StartSheetMode.NOTE,
                         onClick = { switchMode(StartSheetMode.NOTE) },
                         label = { Text(strings.locNote) },
+                        modifier = Modifier.testTag(TestTags.Time.START_SHEET_MODE_NOTE),
                     )
                 }
                 when (mode) {
@@ -222,7 +228,7 @@ fun TimeStartSheet(
                             onValueChange = { searchQuery = it },
                             label = { Text(strings.locSearchHabits) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag(TestTags.Time.START_SHEET_SEARCH_HABIT),
                         )
                         dueHabits.forEach { task ->
                             DueHabitRow(
@@ -242,7 +248,7 @@ fun TimeStartSheet(
                             onValueChange = { searchQuery = it },
                             label = { Text(strings.locSearchTasks) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag(TestTags.Time.START_SHEET_SEARCH_TASK),
                         )
                         openTasks.forEach { task ->
                             OpenTaskRow(
@@ -264,7 +270,7 @@ fun TimeStartSheet(
                             onValueChange = { noteText = it },
                             label = { Text(strings.locNote) },
                             minLines = 2,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag(TestTags.Time.START_SHEET_NOTE),
                         )
                     }
                 }
@@ -279,7 +285,7 @@ fun TimeStartSheet(
                             }
                         onStart(selectedDimension, taskId, note)
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.Time.START_SHEET_START),
                 ) {
                     Text(strings.locStart)
                 }
@@ -287,7 +293,10 @@ fun TimeStartSheet(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    TextButton(onClick = onLogEarlier) {
+                    TextButton(
+                        onClick = onLogEarlier,
+                        modifier = Modifier.testTag(TestTags.Time.START_SHEET_LOG_EARLIER),
+                    ) {
                         Text(strings.locLogEarlier)
                     }
                 }
@@ -318,7 +327,8 @@ private fun StartSheetDimensionSelector(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(64.dp),
+                .height(64.dp)
+                .testTag(TestTags.Time.START_SHEET_DIMENSION),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, selected.color.copy(alpha = DIMENSION_BORDER_ALPHA)),

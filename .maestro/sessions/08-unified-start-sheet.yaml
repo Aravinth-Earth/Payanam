@@ -1,0 +1,161 @@
+appId: ${APP_ID}
+name: Session — the unified start sheet, task search, a note session and Log earlier
+tags:
+  - session
+env:
+  PASS: E2ETestPass!2026
+  # Both shipped languages, as a regex; the same grouping 02-notes-journal-time.yaml uses.
+  LOC_RUNNING_MINUTE: "(0h 1m|0மணி 1நிமி)"
+---
+# The unified start sheet end to end: open it from the Time FAB, search a task in Task mode, start a
+# note session from Note mode, stop it and read the entry back on the timeline, then reopen the sheet
+# and take the Log earlier path into the manual editor.
+
+# Preconditions are the ones 01-fresh-setup establishes.
+
+- evalScript: ${output.stamp = Date.now(); output.task = 'e2e-sheet-' + output.stamp + '-task'; output.note = 'e2e-sheet-' + output.stamp + '-note'}
+
+- launchApp
+- runFlow:
+    file: ../subflows/unlock.yaml
+    env:
+      PASS: ${PASS}
+- extendedWaitUntil:
+    visible:
+      id: "nav.tab.time"
+    timeout: 90000
+# A session left running by an earlier run hides the start FAB and skips the start transition.
+- runFlow:
+    file: ../subflows/stop-running-entry.yaml
+- takeScreenshot: 800-session-start
+
+# ---- preflight: one known task, so the sheet's search has a row to find ----
+- tapOn:
+    id: "nav.tab.tasks"
+- extendedWaitUntil:
+    visible:
+      id: "tasks.add_button"
+    timeout: 30000
+- tapOn:
+    id: "tasks.add_button"
+- extendedWaitUntil:
+    visible:
+      id: "task_add.title_field"
+    timeout: 20000
+- tapOn:
+    id: "task_add.title_field"
+- inputText: "${output.task}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "task_add.save_button"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "task_add.save_button"
+- extendedWaitUntil:
+    visible:
+      id: "tasks.add_button"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*${output.task}.*"
+    timeout: 30000
+
+# ---- 1-3: land on Time, open the sheet, assert its root ----
+- tapOn:
+    id: "nav.tab.time"
+- extendedWaitUntil:
+    visible:
+      id: "time.start_tracking_fab"
+    timeout: 30000
+- tapOn:
+    id: "time.start_tracking_fab"
+- extendedWaitUntil:
+    visible:
+      id: "time_start_sheet"
+    timeout: 20000
+- takeScreenshot: 801-start-sheet
+
+# ---- 4: Task mode, search for the preflight task, expect its row ----
+- tapOn:
+    id: "time_start_sheet.mode.task"
+- extendedWaitUntil:
+    visible:
+      id: "time_start_sheet.search.task"
+    timeout: 20000
+- tapOn:
+    id: "time_start_sheet.search.task"
+- inputText: "${output.task}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: ".*${output.task}.*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 802-task-result
+
+# ---- 5: Note mode, write the note, start the session ----
+- tapOn:
+    id: "time_start_sheet.mode.note"
+- tapOn:
+    id: "time_start_sheet.note"
+- inputText: "${output.note}"
+- hideKeyboard
+- takeScreenshot: 803-note-draft
+- tapOn:
+    id: "time_start_sheet.start"
+
+# ---- 6: the running state is on screen ----
+- extendedWaitUntil:
+    visible:
+      id: "time.stop_tracking_button"
+    timeout: 30000
+# A timeline block's height is minute-granular with no floor, so a session stopped inside its first
+# minute draws at 0 dp and cannot be asserted; wait for the running duration to read one minute.
+- extendedWaitUntil:
+    visible: "^${LOC_RUNNING_MINUTE}$"
+    timeout: 90000
+- takeScreenshot: 804-running
+
+# ---- 7: stop the session and read the entry back on the timeline ----
+- tapOn:
+    id: "time.stop_tracking_button"
+- extendedWaitUntil:
+    visible:
+      id: "edit_time_entry_confirm_button"
+    timeout: 20000
+- tapOn:
+    id: "edit_time_entry_confirm_button"
+- extendedWaitUntil:
+    visible:
+      id: "time.start_tracking_fab"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "time.entry_block"
+    timeout: 30000
+- takeScreenshot: 805-entry-on-timeline
+
+# ---- 8: reopen the sheet, Log earlier, the manual editor opens ----
+- tapOn:
+    id: "time.start_tracking_fab"
+- extendedWaitUntil:
+    visible:
+      id: "time_start_sheet.log_earlier"
+    timeout: 20000
+- tapOn:
+    id: "time_start_sheet.log_earlier"
+- extendedWaitUntil:
+    visible:
+      id: "edit_time_entry_confirm_button"
+    timeout: 20000
+- takeScreenshot: 806-manual-editor
+# The start and end time fields sit in the editor's collapsed Time section, whose header shares its
+# text with the bottom-nav tab behind the dialog, so only the confirm button is asserted here.
+
+# Close the editor so the next flow in the run does not inherit an open dialog.
+- pressKey: Back
+- extendedWaitUntil:
+    notVisible:
+      id: "edit_time_entry_confirm_button"
+    timeout: 20000

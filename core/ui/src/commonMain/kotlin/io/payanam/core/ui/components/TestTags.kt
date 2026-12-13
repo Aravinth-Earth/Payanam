@@ -176,6 +176,27 @@ object TestTags {
 
         /** The secondary FAB that opens the manual add-entry modal. */
         const val ADD_ENTRY_FAB = "time.add_entry_fab"
+
+        /** The unified start sheet: its root, dimension field, mode chips, inputs and both actions. */
+        const val START_SHEET = "time_start_sheet"
+
+        const val START_SHEET_DIMENSION = "time_start_sheet.dimension"
+
+        const val START_SHEET_MODE_HABIT = "time_start_sheet.mode.habit"
+
+        const val START_SHEET_MODE_TASK = "time_start_sheet.mode.task"
+
+        const val START_SHEET_MODE_NOTE = "time_start_sheet.mode.note"
+
+        const val START_SHEET_SEARCH_HABIT = "time_start_sheet.search.habit"
+
+        const val START_SHEET_SEARCH_TASK = "time_start_sheet.search.task"
+
+        const val START_SHEET_NOTE = "time_start_sheet.note"
+
+        const val START_SHEET_START = "time_start_sheet.start"
+
+        const val START_SHEET_LOG_EARLIER = "time_start_sheet.log_earlier"
     }
 
     /** The tasks list, also drawn in `HABITS_ONLY` mode by the Habits tab, so the add action is one id. */
