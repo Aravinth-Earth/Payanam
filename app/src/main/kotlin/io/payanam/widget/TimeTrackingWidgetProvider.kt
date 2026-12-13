@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Bundle
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
@@ -35,6 +36,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.Locale
@@ -67,6 +70,8 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
 
     private val logger = UnifiedLogger.getInstance()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Serialises publishes so a slow render can never overwrite a later (locked) frame with stale content.
+    private val updateMutex = Mutex()
 
     internal data class WidgetThemePalette(
         val backgroundDrawableRes: Int,
@@ -129,6 +134,24 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        logger.d(
+            "TimeTrackingWidget.onAppWidgetOptionsChanged",
+            "Widget resized; recomputing size-dependent layout",
+            mapOf(
+                "widgetId" to appWidgetId,
+                "minWidthDp" to newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, Int.MAX_VALUE),
+                "minHeightDp" to newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
+            ),
+        )
+        updateWidget(context, appWidgetManager, appWidgetId)
+    }
+
     /**
      * Dispatches widget button actions: toggle tracking and manual refresh.
      */
@@ -154,114 +177,116 @@ class TimeTrackingWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
     ) {
         scope.launch {
-            try {
-                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-                val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, Int.MAX_VALUE)
-                val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-                val density = widgetDensityForSize(minWidthDp, minHeightDp)
+            updateMutex.withLock {
+                try {
+                    val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                    val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, Int.MAX_VALUE)
+                    val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                    val density = widgetDensityForSize(minWidthDp, minHeightDp)
 
-                if (!sessionManager.isDbOpen()) {
-                    // Reads below go through requireDatabase and throw while the session is closed.
-                    // Render the locked surface from static resources instead of querying.
-                    val lockedViews = RemoteViews(context.packageName, R.layout.widget_time_tracking)
-                    val lockedPalette = fallbackThemePalette(context)
-                    applyThemePalette(lockedViews, lockedPalette)
-                    applyDensity(context, lockedViews, density, minWidthDp, minHeightDp)
-                    applyLockedState(context, lockedViews, lockedPalette)
-                    applyClickIntents(context, lockedViews, appWidgetId, isTrackingActive = false)
-                    appWidgetManager.updateAppWidget(appWidgetId, lockedViews)
+                    if (!sessionManager.isDbOpen()) {
+                        // Reads below go through requireDatabase and throw while the session is closed.
+                        // Render the locked surface from static resources instead of querying.
+                        val lockedViews = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+                        val lockedPalette = fallbackThemePalette(context)
+                        applyThemePalette(lockedViews, lockedPalette)
+                        applyDensity(context, lockedViews, density, minWidthDp, minHeightDp)
+                        applyLockedState(context, lockedViews, lockedPalette)
+                        applyClickIntents(context, lockedViews, appWidgetId, isTrackingActive = false)
+                        appWidgetManager.updateAppWidget(appWidgetId, lockedViews)
+                        logger.d(
+                            "TimeTrackingWidget.updateWidget",
+                            "Rendered locked widget; database session is closed",
+                            mapOf(
+                                "widgetId" to appWidgetId,
+                            ),
+                        )
+                        return@launch
+                    }
+
+                    // Get active time entry
+                    val activeEntry = timeEntryRepository.observeActiveTimeEntry().first()
+                    val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
+                    val themePalette = resolveThemePalette(context)
+                    applyThemePalette(views, themePalette)
+                    applyDensity(context, views, density, minWidthDp, minHeightDp)
+                    val configuredDimensions = lifeDimensionCatalogRepository.observeAllDimensions().first()
+                    if (activeEntry != null) {
+                        // Tracking is active
+                        views.setViewVisibility(R.id.widget_running_group, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_idle_group, View.GONE)
+                        views.setViewVisibility(R.id.widget_locked_group, View.GONE)
+                        val trackedTask = activeEntry.taskId?.let { taskId ->
+                            runCatching { taskRepository.getTaskById(taskId) }.getOrNull()
+                        }
+                        val showTaskTitle = shouldShowTaskTitle(minWidthDp, minHeightDp, trackedTask != null)
+                        views.setViewVisibility(
+                            R.id.widget_task_title,
+                            if (showTaskTitle) View.VISIBLE else View.GONE,
+                        )
+                        val trackedTaskTitle = trackedTask?.title
+                        if (showTaskTitle && trackedTaskTitle != null) {
+                            views.setTextViewText(
+                                R.id.widget_task_title,
+                                context.getString(R.string.widget_tracking_title_secondary, trackedTaskTitle),
+                            )
+                        }
+                        val dimensionVisual = resolveDimensionVisual(
+                            context = context,
+                            dimensionId = activeEntry.dimensionId,
+                            dimensionDisplayName = activeEntry.lifeIntentionCategory,
+                            configuredDimensions = configuredDimensions,
+                        )
+                        val elapsedMillis = Duration.between(activeEntry.startedAt, LocalDateTime.now())
+                            .toMillis()
+                            .coerceAtLeast(0L)
+                        val chronometerBase = SystemClock.elapsedRealtime() - elapsedMillis
+
+                        views.setTextViewText(R.id.widget_dimension, dimensionVisual.label)
+                        applyDimensionIcon(context, views, dimensionVisual.color, dimensionVisual.icon)
+                        views.setTextColor(R.id.widget_task_title, taskTitleTintColor(dimensionVisual.color, themePalette.primaryTextColor))
+                        views.setChronometer(
+                            R.id.widget_duration_chronometer,
+                            chronometerBase,
+                            "%s",
+                            true,
+                        )
+                        applyActionButton(
+                            context = context,
+                            views = views,
+                            circleRes = R.drawable.widget_action_circle,
+                            circleColor = dimensionVisual.color,
+                            glyphRes = android.R.drawable.ic_menu_close_clear_cancel,
+                            glyphColor = Color.WHITE,
+                            contentDescriptionRes = R.string.loc_stop_tracking,
+                        )
+                    } else {
+                        // No active tracking
+                        applyIdleState(context, views, themePalette)
+                    }
+
+                    applyClickIntents(context, views, appWidgetId, isTrackingActive = activeEntry != null)
+
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+
                     logger.d(
                         "TimeTrackingWidget.updateWidget",
-                        "Rendered locked widget; database session is closed",
+                        "Widget updated",
+                        mapOf(
+                            "widgetId" to appWidgetId,
+                            "hasActiveEntry" to (activeEntry != null),
+                        ),
+                    )
+                } catch (e: Exception) {
+                    logger.e(
+                        "TimeTrackingWidget.updateWidget",
+                        "Failed to update widget",
+                        e,
                         mapOf(
                             "widgetId" to appWidgetId,
                         ),
                     )
-                    return@launch
                 }
-
-                // Get active time entry
-                val activeEntry = timeEntryRepository.observeActiveTimeEntry().first()
-                val views = RemoteViews(context.packageName, R.layout.widget_time_tracking)
-                val themePalette = resolveThemePalette(context)
-                applyThemePalette(views, themePalette)
-                applyDensity(context, views, density, minWidthDp, minHeightDp)
-                val configuredDimensions = lifeDimensionCatalogRepository.observeAllDimensions().first()
-                if (activeEntry != null) {
-                    // Tracking is active
-                    views.setViewVisibility(R.id.widget_running_group, View.VISIBLE)
-                    views.setViewVisibility(R.id.widget_idle_group, View.GONE)
-                    views.setViewVisibility(R.id.widget_locked_group, View.GONE)
-                    val trackedTask = activeEntry.taskId?.let { taskId ->
-                        runCatching { taskRepository.getTaskById(taskId) }.getOrNull()
-                    }
-                    val showTaskTitle = shouldShowTaskTitle(minWidthDp, minHeightDp, trackedTask != null)
-                    views.setViewVisibility(
-                        R.id.widget_task_title,
-                        if (showTaskTitle) View.VISIBLE else View.GONE,
-                    )
-                    val trackedTaskTitle = trackedTask?.title
-                    if (showTaskTitle && trackedTaskTitle != null) {
-                        views.setTextViewText(
-                            R.id.widget_task_title,
-                            context.getString(R.string.widget_tracking_title_secondary, trackedTaskTitle),
-                        )
-                    }
-                    val dimensionVisual = resolveDimensionVisual(
-                        context = context,
-                        dimensionId = activeEntry.dimensionId,
-                        dimensionDisplayName = activeEntry.lifeIntentionCategory,
-                        configuredDimensions = configuredDimensions,
-                    )
-                    val elapsedMillis = Duration.between(activeEntry.startedAt, LocalDateTime.now())
-                        .toMillis()
-                        .coerceAtLeast(0L)
-                    val chronometerBase = SystemClock.elapsedRealtime() - elapsedMillis
-
-                    views.setTextViewText(R.id.widget_dimension, dimensionVisual.label)
-                    applyDimensionIcon(context, views, dimensionVisual.color, dimensionVisual.icon)
-                    views.setTextColor(R.id.widget_task_title, taskTitleTintColor(dimensionVisual.color))
-                    views.setChronometer(
-                        R.id.widget_duration_chronometer,
-                        chronometerBase,
-                        "%s",
-                        true,
-                    )
-                    applyActionButton(
-                        context = context,
-                        views = views,
-                        circleRes = R.drawable.widget_action_circle,
-                        circleColor = dimensionVisual.color,
-                        glyphRes = android.R.drawable.ic_menu_close_clear_cancel,
-                        glyphColor = Color.WHITE,
-                        contentDescriptionRes = R.string.loc_stop_tracking,
-                    )
-                } else {
-                    // No active tracking
-                    applyIdleState(context, views, themePalette)
-                }
-
-                applyClickIntents(context, views, appWidgetId, isTrackingActive = activeEntry != null)
-
-                appWidgetManager.updateAppWidget(appWidgetId, views)
-
-                logger.d(
-                    "TimeTrackingWidget.updateWidget",
-                    "Widget updated",
-                    mapOf(
-                        "widgetId" to appWidgetId,
-                        "hasActiveEntry" to (activeEntry != null),
-                    ),
-                )
-            } catch (e: Exception) {
-                logger.e(
-                    "TimeTrackingWidget.updateWidget",
-                    "Failed to update widget",
-                    e,
-                    mapOf(
-                        "widgetId" to appWidgetId,
-                    ),
-                )
             }
         }
     }
@@ -610,7 +635,7 @@ private const val ROOMY_MIN_WIDTH_DP = 250
 private const val ROOMY_MIN_HEIGHT_DP = 100
 private const val NARROW_NAME_MAX_WIDTH_DP = 200
 private const val NARROW_NAME_SP = 13f
-private const val TASK_TITLE_WHITE_BLEND_AMOUNT = 0.45f
+private const val TASK_TITLE_FOREGROUND_BLEND_AMOUNT = 0.55f
 
 internal enum class WidgetDensity(
     val nameSizeSp: Float,
@@ -632,8 +657,8 @@ internal fun widgetDensityForSize(minWidthDp: Int, minHeightDp: Int): WidgetDens
 internal fun nameSizeSpForSize(minWidthDp: Int, density: WidgetDensity): Float =
     if (minWidthDp < NARROW_NAME_MAX_WIDTH_DP) NARROW_NAME_SP else density.nameSizeSp
 
-internal fun taskTitleTintColor(dimensionColor: Int): Int =
-    ColorUtils.blendARGB(dimensionColor, Color.WHITE, TASK_TITLE_WHITE_BLEND_AMOUNT)
+internal fun taskTitleTintColor(dimensionColor: Int, foregroundTextColor: Int): Int =
+    ColorUtils.blendARGB(dimensionColor, foregroundTextColor, TASK_TITLE_FOREGROUND_BLEND_AMOUNT)
 
 internal fun shouldHideTaskTitle(minWidthDp: Int): Boolean = minWidthDp < SMALL_WIDGET_MIN_WIDTH_DP
 

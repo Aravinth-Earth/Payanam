@@ -93,11 +93,15 @@ class PayanamApp : Application() {
         AppLogger.install(logger)
         // A boot broadcast that ran before the first unlock could not read the database; this retries on that unlock.
         UnlockRestore(sessionManager.isOpen) { trackingRestorer.restore(this@PayanamApp) }.start(appScope)
-        // A live widget must stop ticking the moment the DB session closes, not on the next periodic update.
+        // A live widget must redraw the moment the DB session opens or closes, not on the next periodic update.
         appScope.launch {
             var wasOpen = false
             sessionManager.isOpen.collect { isOpen ->
-                if (wasOpen && !isOpen) {
+                if (wasOpen != isOpen) {
+                    logger.i(
+                        "PayanamApp.sessionTransition",
+                        if (isOpen) "Database session opened; refreshing widget" else "Database session closed; refreshing widget",
+                    )
                     TimeTrackingWidgetProvider.requestUpdate(this@PayanamApp)
                 }
                 wasOpen = isOpen

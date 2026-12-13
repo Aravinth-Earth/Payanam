@@ -17,6 +17,7 @@ import androidx.core.graphics.PathParser
 import io.payanam.common.logging.UnifiedLogger
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 import kotlin.math.max
 
 /**
@@ -30,6 +31,8 @@ object DimensionIconRasteriser {
     private const val CACHE_DIR = "widget-icons"
     // Lossless PNG ignores quality, so the value only needs to be in the valid 0-100 range.
     private const val PNG_QUALITY = 100
+    // Widget icons are at most tens of dp; beyond this a rasterise is a runaway allocation, not a glyph.
+    private const val MAX_RASTERISE_SIZE_PX = 512
 
     private val logger = UnifiedLogger.getInstance()
 
@@ -42,7 +45,7 @@ object DimensionIconRasteriser {
         tint: Int,
         sizePx: Int,
     ): Bitmap? = try {
-        if (sizePx <= 0) return null
+        if (sizePx <= 0 || sizePx > MAX_RASTERISE_SIZE_PX) return null
         val cacheFile = cacheFile(context, iconKey, tint, sizePx)
         cacheFile.takeIf { it.exists() }?.let { file ->
             BitmapFactory.decodeFile(file.absolutePath)?.let { return it }
@@ -56,7 +59,7 @@ object DimensionIconRasteriser {
         val viewportWidth = max(icon.viewportWidth, 1f)
         val viewportHeight = max(icon.viewportHeight, 1f)
         canvas.scale(sizePx / viewportWidth, sizePx / viewportHeight)
-        drawGroup(canvas, icon.root, paint)
+        if (!drawGroup(canvas, icon.root, paint)) return null
         writeCache(cacheFile, bitmap)
         bitmap
     } catch (error: RuntimeException) {
@@ -68,7 +71,9 @@ object DimensionIconRasteriser {
         null
     }
 
-    private fun drawGroup(canvas: Canvas, group: VectorGroup, paint: Paint) {
+    /** Returns true when at least one path was painted, so an empty icon yields a null bitmap. */
+    private fun drawGroup(canvas: Canvas, group: VectorGroup, paint: Paint): Boolean {
+        var drewAny = false
         canvas.save()
         canvas.translate(group.translationX + group.pivotX, group.translationY + group.pivotY)
         canvas.rotate(group.rotation)
@@ -76,18 +81,21 @@ object DimensionIconRasteriser {
         canvas.translate(-group.pivotX, -group.pivotY)
         for (child in group) {
             when (child) {
-                is VectorPath -> drawPath(canvas, child, paint)
-                is VectorGroup -> drawGroup(canvas, child, paint)
+                is VectorPath -> drewAny = drawPath(canvas, child, paint) || drewAny
+                is VectorGroup -> drewAny = drawGroup(canvas, child, paint) || drewAny
             }
         }
         canvas.restore()
+        return drewAny
     }
 
-    private fun drawPath(canvas: Canvas, path: VectorPath, paint: Paint) {
-        val androidPath = PathParser.createPathFromPathData(path.pathData.toSvgPathData()) ?: return
+    private fun drawPath(canvas: Canvas, path: VectorPath, paint: Paint): Boolean {
+        val androidPath = PathParser.createPathFromPathData(path.pathData.toSvgPathData())
+        if (androidPath.isEmpty) return false
         androidPath.fillType =
             if (path.pathFillType == PathFillType.EvenOdd) Path.FillType.EVEN_ODD else Path.FillType.WINDING
         canvas.drawPath(androidPath, paint)
+        return true
     }
 
     private fun cacheFile(context: Context, iconKey: String, tint: Int, sizePx: Int): File {
@@ -99,7 +107,7 @@ object DimensionIconRasteriser {
     private fun writeCache(cacheFile: File, bitmap: Bitmap) {
         val dir = cacheFile.parentFile ?: return
         if (!dir.exists()) dir.mkdirs()
-        val temp = File(dir, "${cacheFile.name}.tmp")
+        val temp = File(dir, "${cacheFile.name}.${UUID.randomUUID()}.tmp")
         runCatching {
             temp.outputStream().use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out)

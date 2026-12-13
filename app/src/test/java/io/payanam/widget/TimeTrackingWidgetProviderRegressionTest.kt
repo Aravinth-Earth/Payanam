@@ -7,6 +7,9 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.os.Bundle
 import android.os.LocaleList
 import android.text.TextUtils
 import android.view.Gravity
@@ -23,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.payanam.MainActivity
 import io.payanam.R
 import io.payanam.common.logging.UnifiedLogger
+import io.payanam.database.session.DatabaseSessionManager
 import io.payanam.domain.model.ConfiguredLifeDimension
 import io.payanam.domain.model.DimensionTaxonomyCatalog
 import java.util.Locale
@@ -34,6 +38,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.timeout
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
@@ -390,13 +400,67 @@ class TimeTrackingWidgetProviderRegressionTest {
     }
 
     @Test
-    fun `task title tint is a lighter shade of the dimension colour`() {
+    fun `task title tint blends toward the palette foreground`() {
         val dimensionColor = Color.parseColor("#3F6BF0")
-        val tint = taskTitleTintColor(dimensionColor)
-        assertEquals(ColorUtils.blendARGB(dimensionColor, Color.WHITE, 0.45f), tint)
+        val foreground = Color.parseColor("#1B1F2A")
+        val tint = taskTitleTintColor(dimensionColor, foreground)
+        assertEquals(ColorUtils.blendARGB(dimensionColor, foreground, 0.55f), tint)
+    }
+
+    @Test
+    fun `task title tint clears 4_5 to 1 against white for every default colour`() {
+        val foreground = Color.parseColor("#1B1F2A")
+        val dimensionColors = listOf(
+            Color.parseColor("#FF9800"),
+            Color.parseColor("#FFC107"),
+            Color.parseColor("#00BCD4"),
+            Color.parseColor("#3F51B5"),
+        )
+        dimensionColors.forEach { dimensionColor ->
+            val tint = taskTitleTintColor(dimensionColor, foreground)
+            val ratio = contrastRatio(tint, Color.WHITE)
+            assertTrue(
+                "tint #${Integer.toHexString(tint)} must clear 4.5:1 against white, got $ratio",
+                ratio >= 4.5,
+            )
+        }
+    }
+
+    @Test
+    fun `resize recomputes the widget through the per-widget update path`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val provider = TimeTrackingWidgetProvider()
+        provider.sessionManager = mock<DatabaseSessionManager>().also {
+            whenever(it.isDbOpen()).thenReturn(false)
+        }
+        val appWidgetManager = mock<AppWidgetManager>()
+        val widgetId = 42
+        whenever(appWidgetManager.getAppWidgetOptions(widgetId)).thenReturn(Bundle())
+        val newOptions = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 181)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 129)
+        }
+
+        provider.onAppWidgetOptionsChanged(context, appWidgetManager, widgetId, newOptions)
+
+        verify(appWidgetManager, timeout(5_000)).updateAppWidget(eq(widgetId), any())
+    }
+
+    @Test
+    fun `timer text fits the row at the minimum supported widget width`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val metrics = context.resources.displayMetrics
+        val paint = Paint().apply {
+            typeface = Typeface.MONOSPACE
+            textSize = 16f * metrics.scaledDensity
+            isAntiAlias = true
+        }
+        val textWidthPx = paint.measureText("11:11:11")
+        // Bound, not a device measurement: Robolectric font metrics differ from a real device.
+        val availablePx = (181f - 2f * 12f - 48f) * metrics.density
         assertTrue(
-            "tint must be lighter than the dimension colour",
-            Color.luminance(tint) > Color.luminance(dimensionColor),
+            "timer text ($textWidthPx px) must fit the $availablePx px row at minimum width",
+            textWidthPx <= availablePx * 1.15f,
         )
     }
 
@@ -431,4 +495,21 @@ class TimeTrackingWidgetProviderRegressionTest {
             actionIconColor = Color.parseColor("#FF0000"),
             buttonGlyphColor = Color.parseColor("#00FF00"),
         )
+
+    /** WCAG contrast ratio between two opaque colours. */
+    private fun contrastRatio(foreground: Int, background: Int): Double {
+        val lighter = maxOf(relativeLuminance(foreground), relativeLuminance(background))
+        val darker = minOf(relativeLuminance(foreground), relativeLuminance(background))
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private fun relativeLuminance(color: Int): Double {
+        fun channel(channelValue: Int): Double {
+            val v = channelValue / 255.0
+            return if (v <= 0.03928) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(Color.red(color)) +
+            0.7152 * channel(Color.green(color)) +
+            0.0722 * channel(Color.blue(color))
+    }
 }

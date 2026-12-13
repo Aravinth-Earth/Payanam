@@ -9,14 +9,19 @@ import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.payanam.common.logging.UnifiedLogger
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DimensionIconRasteriserTest {
     @Before
     fun setUp() {
@@ -27,6 +32,7 @@ class DimensionIconRasteriserTest {
     @Test
     fun `rasterises a simple vector to a tinted bitmap`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
+        val tint = Color.RED
         val icon = ImageVector.Builder(
             name = "test_square",
             defaultWidth = 24.dp,
@@ -38,13 +44,16 @@ class DimensionIconRasteriserTest {
                 PathNode.MoveTo(0f, 0f),
                 PathNode.LineTo(24f, 0f),
                 PathNode.LineTo(24f, 24f),
+                PathNode.LineTo(0f, 24f),
                 PathNode.Close,
             ),
         ).build()
-        val bitmap = DimensionIconRasteriser.rasterise(context, "test_square", icon, Color.BLACK, 48)
+        val bitmap = DimensionIconRasteriser.rasterise(context, "test_square", icon, tint, 48)
         assertNotNull(bitmap)
         assertEquals(48, bitmap!!.width)
         assertEquals(48, bitmap.height)
+        // Interior pixel must carry the requested tint, not a transparent or untinted box.
+        assertEquals(tint, bitmap.getPixel(24, 24))
     }
 
     @Test
@@ -59,7 +68,7 @@ class DimensionIconRasteriserTest {
     }
 
     @Test
-    fun `cache returns an equal-size bitmap on the second call`() {
+    fun `cache writes a file on the first call and returns an equal-size bitmap on the second`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val icon = ImageVector.Builder(
             name = "test_cache",
@@ -83,5 +92,33 @@ class DimensionIconRasteriserTest {
         assertEquals(64, first.height)
         assertEquals(first.width, second!!.width)
         assertEquals(first.height, second.height)
+        val cacheFile = File(context.cacheDir, "widget-icons/test_cache-FFFF0000-64.png")
+        assertTrue("cache file must exist after the first rasterise", cacheFile.exists())
+    }
+
+    @Test
+    fun `returns null for a vector with no paths`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val emptyIcon = ImageVector.Builder(
+            name = "test_empty",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).build()
+        assertNull(DimensionIconRasteriser.rasterise(context, "test_empty", emptyIcon, Color.RED, 48))
+    }
+
+    @Test
+    fun `returns null for a vector whose only path has no data`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val emptyPathIcon = ImageVector.Builder(
+            name = "test_empty_path",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).addPath(pathData = emptyList()).build()
+        assertNull(DimensionIconRasteriser.rasterise(context, "test_empty_path", emptyPathIcon, Color.RED, 48))
     }
 }

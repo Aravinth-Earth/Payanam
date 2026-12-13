@@ -48,6 +48,7 @@ import io.payanam.service.BackupStatusStore
 import io.payanam.service.DatabaseBackupCoordinator
 import io.payanam.shared.settings.FocusModePreset
 import io.payanam.ui.logging.DebugLoggingPrefs
+import io.payanam.widget.TimeTrackingWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -243,14 +244,20 @@ class AppPreferencesViewModel @Inject constructor(
      * Persists the chosen UI theme mode.
      */
     fun setThemeMode(mode: ThemeModeOption) {
-        launchWrite { writer.setThemeMode(mode.key) }
+        launchWrite {
+            writer.setThemeMode(mode.key)
+            TimeTrackingWidgetProvider.requestUpdate(context)
+        }
     }
 
     /**
      * Persists the chosen app language.
      */
     fun setAppLanguage(language: AppLanguageOption) {
-        launchWrite { writer.setAppLanguage(language.key) }
+        launchWrite {
+            writer.setAppLanguage(language.key)
+            TimeTrackingWidgetProvider.requestUpdate(context)
+        }
     }
 
     /**
