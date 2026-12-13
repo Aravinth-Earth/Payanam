@@ -2,11 +2,11 @@
 <!-- SPDX-FileCopyrightText: 2026 Aravinth-Earth -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="146dp"
+    android:minWidth="181dp"
     android:minHeight="72dp"
-    android:targetCellWidth="2"
+    android:targetCellWidth="3"
     android:targetCellHeight="1"
-    android:minResizeWidth="146dp"
+    android:minResizeWidth="181dp"
     android:minResizeHeight="72dp"
     android:maxResizeWidth="530dp"
     android:maxResizeHeight="400dp"

@@ -49,6 +49,7 @@ import io.payanam.service.DatabaseBackupCoordinator
 import io.payanam.shared.settings.FocusModePreset
 import io.payanam.ui.logging.DebugLoggingPrefs
 import io.payanam.widget.TimeTrackingWidgetProvider
+import io.payanam.widget.WidgetDisplayPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -237,6 +238,8 @@ class AppPreferencesViewModel @Inject constructor(
         // process-start path honors the stored choice (the DB is the source of truth).
         io.payanam.common.logging.UnifiedLogger.setDebugLoggingEnabled(mapped.debugLoggingEnabled)
         DebugLoggingPrefs.write(context, mapped.debugLoggingEnabled)
+        // Same mirror for the widget: its locked surface cannot read the DB, so it needs the last language value.
+        WidgetDisplayPrefs.writeAppLanguage(context, mapped.appLanguage.key)
         _uiState.update { mapped }
     }
 
@@ -254,9 +257,11 @@ class AppPreferencesViewModel @Inject constructor(
      * Persists the chosen app language.
      */
     fun setAppLanguage(language: AppLanguageOption) {
+        // Widget refresh is triggered from MainActivity after the locale is applied, not here:
+        // a refresh fired before applyLanguagePreference runs renders the old language.
         launchWrite {
             writer.setAppLanguage(language.key)
-            TimeTrackingWidgetProvider.requestUpdate(context)
+            WidgetDisplayPrefs.writeAppLanguage(context, language.key)
         }
     }
 

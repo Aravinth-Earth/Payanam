@@ -1025,6 +1025,7 @@
     <string name="widget_name">நேர கண்காணிப்பான்</string>
     <string name="widget_state_locked">பூட்டப்பட்டது</string>
     <string name="widget_locked_body">கண்காணிப்பைக் காண திறக்கவும்</string>
+    <string name="widget_dimension_description_with_title">%1$s, பணி %2$s</string>
     <string name="db_external_deletion_title">தரவுத்தளம் காணப்படவில்லை</string>
     <string name="db_external_deletion_message">பயன்பாடு மூடப்பட்ட நிலையில் உங்கள் தரவுத்தளம் வெளிப்புறமாக நீக்கப்பட்டது. பயன்பாட்டுத் தரவு அழிப்பு அல்லது மீள்நிறுவல் காரணமாக இது நிகழலாம்.\n\nதானியங்கு காப்புப்பிரதிகள் இயக்கப்பட்டிருந்தால், அமைப்புகள் → தரவு மேலாண்மை பகுதியில் சமீபத்திய காப்புப்பிரதியை இறக்குமதி செய்து உங்கள் தரவை மீட்டெடுக்கலாம்.</string>
     <string name="settings_update_download_label">பயணம் %1$s</string>

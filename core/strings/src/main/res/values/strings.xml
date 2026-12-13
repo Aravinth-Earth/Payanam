@@ -1030,6 +1030,7 @@
     <string name="widget_name">Time Tracker</string>
     <string name="widget_state_locked">Locked</string>
     <string name="widget_locked_body">Unlock to see tracking</string>
+    <string name="widget_dimension_description_with_title">%1$s, task %2$s</string>
     <string name="db_external_deletion_title">Database Not Found</string>
     <string name="db_external_deletion_message">Your database was deleted externally while the app was closed. This can happen from app data clearing or reinstallation.\n\nIf you have auto-backups enabled, you can recover your data by importing the latest backup from Settings → Data Management.</string>
     <string name="settings_update_download_label">Payanam %1$s</string>
