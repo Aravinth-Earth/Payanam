@@ -147,16 +147,23 @@ class TimeViewModel(
     fun refreshDueTodayHabits(): Job =
         scope.launch {
             repeat(REFRESH_DUE_TODAY_ATTEMPTS) {
-                val snapshot = _uiState.value
-                val refreshed = buildDueTodayHabitTaskIds(snapshot.tasks)
-                // A task list that moved during the read makes this result stale, so retry instead of writing it.
+                val snapshotTasks = _uiState.value.tasks
+                val refreshed = buildDueTodayHabitTaskIds(snapshotTasks)
                 val liveHabitIds =
-                    snapshot.tasks
+                    snapshotTasks
                         .filter { it.recurrenceEnabled && it.status != "archived" }
                         .map { it.id }
                         .toSet()
-                val updated = snapshot.copy(dueTodayHabitTaskIds = refreshed.intersect(liveHabitIds))
-                if (_uiState.compareAndSet(snapshot, updated)) return@launch
+                var published = false
+                _uiState.update { state ->
+                    if (state.tasks !== snapshotTasks) {
+                        state
+                    } else {
+                        published = true
+                        state.copy(dueTodayHabitTaskIds = refreshed.intersect(liveHabitIds))
+                    }
+                }
+                if (published) return@launch
             }
         }
 
