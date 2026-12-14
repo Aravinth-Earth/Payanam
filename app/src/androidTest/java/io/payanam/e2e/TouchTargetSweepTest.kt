@@ -73,7 +73,7 @@ class TouchTargetSweepTest {
         h.assertTouchTargets("Tasks", MIN_TOUCH_TARGET_DP)
 
         h.goToTab(l.time)
-        h.assertVisible(l.ui.locAddTimeEntry)
+        h.assertVisible(l.ui.locStartTracking)
         h.assertTouchTargets("Time", MIN_TOUCH_TARGET_DP)
 
         h.goToTab(l.settings)

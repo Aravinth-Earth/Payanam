@@ -22,10 +22,10 @@ import org.junit.Test
  *
  * **The gap this closes.** Nothing on the desktop ever logged a time entry through the UI. The Time screen
  * renders (`DesktopNavHostSharedScreenRenderTest`) and the timeline's semantics are pinned
- * (`TimeEntryBlockSemanticsTest`), but the write path - the Add FAB opening the real `TimeBlockModalDialog`,
- * the modal's confirm reaching `TimeViewModel.createManualEntry`, and the entry then being editable and
- * deletable - was unexercised. This drives all three: add, edit (the dimension is changed and the block's
- * own announcement is asserted to follow), and delete.
+ * (`TimeEntryBlockSemanticsTest`), but the write path - the start FAB's sheet offering `Log earlier`
+ * into the real `TimeBlockModalDialog`, the modal's confirm reaching `TimeViewModel.createManualEntry`,
+ * and the entry then being editable and deletable - was unexercised. This drives all three: add, edit
+ * (the dimension is changed and the block's own announcement is asserted to follow), and delete.
  *
  * **Why the production fixture.** A time-entry write touches `time_entries` and its `life_dimensions`
  * foreign key, and the modal reads its dimension options from `LocalAppPreferences`; so this mounts over
@@ -49,13 +49,16 @@ class DesktopTimeEntryJourneyTest : DesktopAppJourneyHarness() {
             installProductionFixtureLayer()
             mountShell(configuredState(), isLandingReady = true, preferences = loadedPreferences())
 
-            // The Time destination loads its day on a background dispatcher, so the add FAB is the wait target.
+            // The Time destination loads its day on a background dispatcher, so the start FAB is the wait target.
             goToTab(PayanamTab.Time)
-            awaitNodeWithContentDescription(strings.locAddTimeEntry)
-            frame("00-time-empty", "the Time screen with no entries yet", copy = strings.locAddTimeEntry)
+            awaitNodeWithContentDescription(strings.locStartTracking)
+            frame("00-time-empty", "the Time screen with no entries yet", copy = strings.locStartTracking)
 
-            // ---- ADD: the Add FAB opens the modal, whose confirm proposes 09:00-10:00 on today --------
-            onNodeWithContentDescription(strings.locAddTimeEntry).performClick()
+            // ---- ADD: the start FAB opens the sheet, whose Log earlier opens the manual-entry modal ----
+            // The modal's confirm proposes the last hour ending now on today.
+            onNodeWithContentDescription(strings.locStartTracking).performClick()
+            awaitNodeWithText(strings.locLogEarlier)
+            onNodeWithText(strings.locLogEarlier).performClick()
             awaitNodeWithTag(EDIT_TIME_ENTRY_CONFIRM_BUTTON_TAG)
             onNodeWithTag(EDIT_TIME_ENTRY_CONFIRM_BUTTON_TAG).performClick()
 
@@ -96,7 +99,7 @@ class DesktopTimeEntryJourneyTest : DesktopAppJourneyHarness() {
 
             awaitContentDescriptionContainingGone(SECOND_DIMENSION)
             assertLogged("TimeViewModel.deleteTimeEntry", "Time entry deleted")
-            frame("03-time-after-delete", "the timeline after the entry was deleted", copy = strings.locAddTimeEntry)
+            frame("03-time-after-delete", "the timeline after the entry was deleted", copy = strings.locStartTracking)
         }
 
     private companion object {

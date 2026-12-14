@@ -24,10 +24,11 @@ import org.junit.Test
  * no desktop twin. A Lenses screen whose sections rendered empty, or whose matrix trigger was
  * unreachable, would look identical to a working one without this drive.
  *
- * **The journey.** One manual time entry is seeded through the Time screen's Add FAB and modal (the
- * same path `DesktopTimeEntryJourneyTest` drives), then Lenses is opened and asserted in order: the Time
- * module's average-daily section (the seeded entry is what makes it a real claim), and - only when the
- * Habits chart module is on - the matrix's metric dropdown trigger.
+ * **The journey.** One manual time entry is seeded through the Time screen's start FAB, its sheet's
+ * `Log earlier` action and the modal (the same path `DesktopTimeEntryJourneyTest` drives), then Lenses
+ * is opened and asserted in order: the Time module's average-daily section (the seeded entry is what
+ * makes it a real claim), and - only when the Habits chart module is on - the matrix's metric dropdown
+ * trigger.
  *
  * **Why the habit-score matrix is allowed to be absent.** `chartHabitModuleEnabled` defaults to
  * FALSE, so on a freshly seeded fixture the matrix legitimately does not render and this step frames
@@ -55,10 +56,12 @@ class DesktopLensesJourneyTest : DesktopAppJourneyHarness() {
             // ---- SEED: one manual time entry, so the Time module has a data point --------------
             onAllNodesWithText(PayanamTab.Time.title(strings)).onFirst().performClick()
             waitForIdle()
-            awaitNodeWithContentDescription(strings.locAddTimeEntry)
-            frame("00-time-empty", "the Time screen before the entry is seeded", copy = strings.locAddTimeEntry)
+            awaitNodeWithContentDescription(strings.locStartTracking)
+            frame("00-time-empty", "the Time screen before the entry is seeded", copy = strings.locStartTracking)
 
-            onNodeWithContentDescription(strings.locAddTimeEntry).performClick()
+            onNodeWithContentDescription(strings.locStartTracking).performClick()
+            awaitNodeWithText(strings.locLogEarlier)
+            onAllNodesWithText(strings.locLogEarlier).onFirst().performClick()
             awaitNodeWithTag(EDIT_TIME_ENTRY_CONFIRM_BUTTON_TAG)
             onAllNodesWithTag(EDIT_TIME_ENTRY_CONFIRM_BUTTON_TAG).onFirst().performClick()
 

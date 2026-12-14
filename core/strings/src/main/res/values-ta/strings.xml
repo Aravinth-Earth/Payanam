@@ -525,6 +525,7 @@
     <string name="loc_life_dimension">வாழ்க்கை பரிமாணம்</string>
     <string name="loc_life_dimension_weights">வாழ்க்கை பரிமாண எடைகள்</string>
     <string name="loc_loading_configuration">உள்ளமைவை ஏற்றுகிறது...</string>
+    <string name="loc_log_earlier">முந்தையதைப் பதிவு செய்</string>
     <string name="loc_low">குறைந்த</string>
     <string name="loc_low_alignment">குறைந்த சீரமைப்பு</string>
     <string name="loc_low_energy">குறைந்த ஆற்றல்</string>
@@ -574,6 +575,7 @@
     <string name="loc_not_available">கிடைக்கவில்லை</string>
     <string name="loc_not_enough_time">போதுமான நேரம் இல்லை</string>
     <string name="loc_not_filled">நிரப்பப்படவில்லை</string>
+    <string name="loc_note">குறிப்பு</string>
     <string name="loc_notes">குறிப்புகள்:</string>
     <string name="loc_notes_empty_icon">📝</string>
     <string name="loc_notes_load_failed">உங்கள் குறிப்புகளை ஏற்ற முடியவில்லை</string>
@@ -618,6 +620,7 @@
     <string name="loc_quick_presets">விரைவான முன்னமைவுகள்</string>
     <string name="loc_rank">தரவரிசை</string>
     <string name="loc_reason_optional">காரணம் விருப்பமானது</string>
+    <string name="loc_recent">சமீபத்திய</string>
     <string name="loc_recurrence_pattern">மறுநிகழ்வு முறை</string>
     <string name="loc_recurring">மீளும்</string>
     <string name="loc_reminder_notifications">நினைவூட்டல் அறிவிப்புகள்</string>
@@ -680,6 +683,7 @@
     <string name="loc_tags_optional">டேக்குகள் (விருப்பமானது)</string>
     <string name="loc_tap_add_create_task">பணியைச் சேர்க்கத் தட்டவும்</string>
     <string name="loc_tap_add_first_note">முதல் குறிப்பைச் சேர்க்கத் தட்டவும்</string>
+    <string name="loc_task">பணி</string>
     <string name="loc_task_details">பணி விவரங்கள்</string>
     <string name="loc_task_filter_with_count">%1$s (%2$d)</string>
     <string name="loc_task_not_found">பணி கிடைக்கவில்லை</string>

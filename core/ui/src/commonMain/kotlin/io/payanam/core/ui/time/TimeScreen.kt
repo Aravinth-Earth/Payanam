@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
@@ -137,6 +136,8 @@ fun TimeScreen(
     }
     LaunchedEffect(openStartTrackingDialogRequestId) {
         val requestId = openStartTrackingDialogRequestId ?: return@LaunchedEffect
+        // join() does not throw on a failed refresh, so the sheet still opens.
+        viewModel.refreshDueTodayHabits().join()
         showStartTrackingDialog = true
         logger.i(
             "TimeScreen.externalQuickStart",
@@ -491,30 +492,19 @@ fun TimeScreen(
             )
         },
         floatingActionButton = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            if (uiState.activeEntry == null) {
                 FloatingActionButton(
                     onClick = {
-                        logger.d("TimeScreen.addEntryFabTapped", "Add time entry FAB tapped")
-                        activeModalTarget = TimeBlockModalTarget.ManualCreate(uiState.selectedDate)
-                    },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.testTag(TestTags.Time.ADD_ENTRY_FAB),
-                ) {
-                    Icon(Icons.Default.Add, strings.locAddTimeEntry)
-                }
-                if (uiState.activeEntry == null) {
-                    FloatingActionButton(
-                        onClick = {
-                            logger.d("TimeScreen.startTrackingFabTapped", "Start tracking FAB tapped")
+                        logger.d("TimeScreen.startTrackingFabTapped", "Start tracking FAB tapped")
+                        coroutineScope.launch {
+                            // join() does not throw on a failed refresh, so the sheet still opens.
+                            viewModel.refreshDueTodayHabits().join()
                             showStartTrackingDialog = true
-                        },
-                        modifier = Modifier.testTag(TestTags.Time.START_TRACKING_FAB),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, strings.locStartTracking)
-                    }
+                        }
+                    },
+                    modifier = Modifier.testTag(TestTags.Time.START_TRACKING_FAB),
+                ) {
+                    Icon(Icons.Default.PlayArrow, strings.locStartTracking)
                 }
             }
         },
@@ -618,14 +608,28 @@ fun TimeScreen(
             }
         }
     }
+    if (showStartTrackingDialog) {
+        TimeStartSheet(
+            dimensionOptions = prefs.visibleDimensionOptions(),
+            tasks = uiState.tasks,
+            dueTodayHabitTaskIds = uiState.dueTodayHabitTaskIds,
+            onStart = { dimension, taskId, note ->
+                viewModel.startTracking(dimension.id, dimension.label, taskId, focusNote = note)
+                showStartTrackingDialog = false
+            },
+            onLogEarlier = {
+                logger.d("TimeScreen.logEarlierTapped", "Log earlier action tapped")
+                activeModalTarget = TimeBlockModalTarget.ManualCreate(uiState.selectedDate)
+                showStartTrackingDialog = false
+            },
+            onDismiss = { showStartTrackingDialog = false },
+        )
+    }
     TimeScreenPlanningDialogs(
         showDatePicker = showDatePicker,
-        showStartTrackingDialog = showStartTrackingDialog,
         showDayPlanDialog = showDayPlanDialog,
         selectedDate = uiState.selectedDate,
-        taskPickerTasks = uiState.taskPickerTasks,
         visibleDimensions = prefs.visibleDimensions(),
-        startTrackingDimensions = prefs.visibleDimensionOptions(),
         templates = dayPlanState.templates,
         dayAllocations = dayPlanState.dayAllocations,
         dayMode = dayPlanState.dayMode,
@@ -640,9 +644,6 @@ fun TimeScreen(
                 mapOf("fromDate" to uiState.selectedDate.toString(), "toDate" to date.toString()),
             )
             viewModel.loadEntriesForDate(date)
-        },
-        onStartTracking = { dimension, taskId ->
-            viewModel.startTracking(dimension.id, dimension.label, taskId)
         },
         onSaveDayPlan = { mode, allocations, templateId, isStarredDay, dayTypeTemplateByType ->
             dayPlanViewModel.saveDayPlan(
@@ -664,7 +665,6 @@ fun TimeScreen(
             showDayPlanTemplateScreen = true
         },
         onDismissDatePicker = { showDatePicker = false },
-        onDismissStartTracking = { showStartTrackingDialog = false },
         onDismissDayPlan = { showDayPlanDialog = false },
     )
     activeModalTarget?.let { target ->
@@ -683,6 +683,7 @@ fun TimeScreen(
             appPreferences = prefs,
             fallbackDimensionId = fallbackDimension.id,
             fallbackDimensionLabel = fallbackDimension.label,
+            dateEntries = uiState.timeEntries,
         )
         val dimensionOptions = if (target is TimeBlockModalTarget.ExistingEntry) {
             prefs.optionsForSelection(initialContext.initialDimensionId)

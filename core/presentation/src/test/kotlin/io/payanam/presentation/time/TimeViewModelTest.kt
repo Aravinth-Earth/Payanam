@@ -25,6 +25,7 @@ import io.payanam.presentation.tasks.FakeTaskOccurrenceRepository
 import io.payanam.presentation.tasks.FakeTaskRepository
 import io.payanam.presentation.tasks.TASKS_TEST_DAY
 import io.payanam.presentation.tasks.TASKS_TEST_TIME
+import io.payanam.presentation.tasks.habit
 import io.payanam.presentation.tasks.task
 import io.payanam.scoring.port.TaskRecurrenceHandler
 import kotlinx.coroutines.CompletableDeferred
@@ -153,6 +154,104 @@ class TimeViewModelTest {
             assertEquals("entry-1", state.timeEntries.first().id)
             assertEquals(listOf("Test Task"), state.plannedTasks.map { it.title })
             assertEquals(listOf("Test Task"), state.tasks.map { it.title })
+        }
+
+    /** The due-today set holds recurring tasks only; one-time tasks stay out of it. */
+    @Test
+    fun `due-today habit ids reach state for recurring tasks only`() =
+        runTest {
+            taskRepository.tasks.value =
+                listOf(
+                    habit(id = "habit-due", rule = "1/7"),
+                    task(id = "plain-task"),
+                )
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+        }
+
+    /**
+     * The set is refreshed on demand, not only when the task collection emits: an occurrence row changes
+     * while the task row stays put, so the sheet opened later must recompute rather than read the stale set.
+     */
+    @Test
+    fun `refreshing due-today habits picks up an occurrence the load missed`() =
+        runTest {
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7"))
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+
+            // Only the occurrence store moves, so nothing re-emits the task flow that built the set.
+            taskOccurrenceRepository.occurrences.value =
+                listOf(
+                    io.payanam.presentation.tasks.occurrence(
+                        taskId = "habit-due",
+                        date = TASKS_TEST_DAY,
+                        status = "completed",
+                    ),
+                )
+            advanceUntilIdle()
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+
+            viewModel.refreshDueTodayHabits()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.dueTodayHabitTaskIds.isEmpty())
+        }
+
+    /** A habit archived while a refresh is in flight must not land in the refreshed set. */
+    @Test
+    fun `refresh drops a habit archived while it is in flight`() =
+        runTest {
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7"))
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+
+            val gate = CompletableDeferred<Unit>()
+            taskOccurrenceRepository.bulkLookupGate = gate
+            viewModel.refreshDueTodayHabits()
+            advanceUntilIdle()
+
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7").copy(status = "archived"))
+            advanceUntilIdle()
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.dueTodayHabitTaskIds.isEmpty())
+        }
+
+    /** A second attempt recomputes from the newer list instead of writing the stale result. */
+    @Test
+    fun `refresh picks up a habit added while it is in flight`() =
+        runTest {
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7"))
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            val gate = CompletableDeferred<Unit>()
+            taskOccurrenceRepository.bulkLookupGate = gate
+            viewModel.refreshDueTodayHabits()
+            advanceUntilIdle()
+
+            taskRepository.tasks.value =
+                listOf(
+                    habit(id = "habit-due", rule = "1/7"),
+                    habit(id = "habit-added", rule = "1/7"),
+                )
+            advanceUntilIdle()
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(setOf("habit-due", "habit-added"), viewModel.uiState.value.dueTodayHabitTaskIds)
         }
 
     /**
@@ -703,6 +802,25 @@ class TimeViewModelTest {
             advanceUntilIdle()
 
             assertEquals(TASKS_TEST_DAY, viewModel.uiState.value.selectedDate)
+        }
+
+    /**
+     * A note typed before starting is stored on the new entry, and a blank note is
+     * stored as none rather than as whitespace.
+     */
+    @Test
+    fun `starting tracking stores the note and drops a blank one`() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            viewModel.startTracking(dimensionId = "d1", dimensionLabel = "Build", focusNote = "  deep work  ")
+            advanceUntilIdle()
+            viewModel.startTracking(dimensionId = "d1", dimensionLabel = "Build", focusNote = "   ")
+            advanceUntilIdle()
+
+            assertEquals("deep work", timeEntryRepository.started[0].focusNote)
+            assertNull(timeEntryRepository.started[1].focusNote)
         }
 
     // ────────────────────────────────────────────────────────────────

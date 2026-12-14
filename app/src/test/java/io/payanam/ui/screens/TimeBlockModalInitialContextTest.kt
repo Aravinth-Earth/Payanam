@@ -15,7 +15,9 @@ import io.payanam.domain.model.Task
 import io.payanam.domain.model.TaskOccurrence
 import io.payanam.domain.model.TimeEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,8 +40,9 @@ class TimeBlockModalInitialContextTest {
     }
 
     @Test
-    fun manualCreate_defaultsToMorningWindow() {
-        val selectedDate = LocalDate.of(2026, 2, 15)
+    fun manualCreate_withoutEntries_opensTheLastHourEndingNow() {
+        val selectedDate = LocalDate.now()
+        val before = LocalDateTime.now()
         val context = buildTimeBlockModalInitialContext(
             target = TimeBlockModalTarget.ManualCreate(selectedDate),
             selectedDate = selectedDate,
@@ -47,13 +50,115 @@ class TimeBlockModalInitialContextTest {
             fallbackDimensionId = LifeDimension.CAREER_WORK.id,
             fallbackDimensionLabel = LifeDimension.CAREER_WORK.displayName,
         )
+        val after = LocalDateTime.now()
 
         logger.i("TimeBlockModalInitialContextTest", "Validated manual-create defaults")
         assertEquals(TimeBlockModalTitle.ADD_ENTRY, context.titleKind)
-        assertEquals(LocalDateTime.of(selectedDate, LocalTime.of(9, 0)), context.initialStart)
-        assertEquals(LocalDateTime.of(selectedDate, LocalTime.of(10, 0)), context.initialEnd)
         assertNull(context.initialTaskId)
+        val end = context.initialEnd ?: error("manual-create must open with an end time")
+        // The window ends now, so it starts exactly one hour earlier.
+        assertEquals(end.minusHours(1), context.initialStart)
+        assertFalse("end=$end predates the call", end.isBefore(before))
+        assertFalse("end=$end postdates the call", end.isAfter(after))
     }
+
+    @Test
+    fun manualCreate_withFinishedEntries_startsAtTheMostRecentEnd() {
+        val selectedDate = LocalDate.now()
+        val before = LocalDateTime.now()
+        // Kept in the past so the recent end is always a usable start: a start at or after now is not.
+        val recentEnd = before.minusHours(3)
+        val context = buildTimeBlockModalInitialContext(
+            target = TimeBlockModalTarget.ManualCreate(selectedDate),
+            selectedDate = selectedDate,
+            appPreferences = AppPreferencesState(),
+            fallbackDimensionId = LifeDimension.CAREER_WORK.id,
+            fallbackDimensionLabel = LifeDimension.CAREER_WORK.displayName,
+            dateEntries = listOf(finishedEntry(recentEnd.minusHours(4)), finishedEntry(recentEnd)),
+        )
+        val after = LocalDateTime.now()
+
+        assertEquals(TimeBlockModalTitle.ADD_ENTRY, context.titleKind)
+        assertEquals(recentEnd, context.initialStart)
+        val end = context.initialEnd ?: error("manual-create must open with an end time")
+        assertFalse("end=$end predates the call", end.isBefore(before))
+        assertFalse("end=$end postdates the call", end.isAfter(after))
+    }
+
+    @Test
+    fun manualCreate_onAPastDate_opensWindowOnThatDate() {
+        val selectedDate = LocalDate.now().minusDays(2)
+        val validEnd = selectedDate.atTime(12, 0)
+        val context =
+            buildTimeBlockModalInitialContext(
+                target = TimeBlockModalTarget.ManualCreate(selectedDate),
+                selectedDate = selectedDate,
+                appPreferences = AppPreferencesState(),
+                fallbackDimensionId = LifeDimension.CAREER_WORK.id,
+                fallbackDimensionLabel = LifeDimension.CAREER_WORK.displayName,
+                dateEntries =
+                    listOf(
+                        finishedEntry(selectedDate.atTime(10, 0)),
+                        finishedEntry(validEnd),
+                        finishedEntry(selectedDate.plusDays(1).atTime(1, 0)),
+                    ),
+            )
+
+        assertEquals(selectedDate.atTime(LocalTime.MAX), context.initialEnd)
+        assertEquals(validEnd, context.initialStart)
+        assertTrue(context.initialStart.isBefore(context.initialEnd))
+    }
+
+    @Test
+    fun manualCreate_onAPastDateWithoutEntries_startsOneHourBeforeDayEnd() {
+        val selectedDate = LocalDate.now().minusDays(2)
+        val context =
+            buildTimeBlockModalInitialContext(
+                target = TimeBlockModalTarget.ManualCreate(selectedDate),
+                selectedDate = selectedDate,
+                appPreferences = AppPreferencesState(),
+                fallbackDimensionId = LifeDimension.CAREER_WORK.id,
+                fallbackDimensionLabel = LifeDimension.CAREER_WORK.displayName,
+            )
+
+        assertEquals(selectedDate.atTime(LocalTime.MAX), context.initialEnd)
+        assertEquals(selectedDate.atTime(LocalTime.MAX).minusHours(1), context.initialStart)
+    }
+
+    @Test
+    fun manualCreate_ignoresAFutureFinishedEnd() {
+        val selectedDate = LocalDate.now()
+        val validEnd = LocalDateTime.now().minusHours(2)
+        val context =
+            buildTimeBlockModalInitialContext(
+                target = TimeBlockModalTarget.ManualCreate(selectedDate),
+                selectedDate = selectedDate,
+                appPreferences = AppPreferencesState(),
+                fallbackDimensionId = LifeDimension.CAREER_WORK.id,
+                fallbackDimensionLabel = LifeDimension.CAREER_WORK.displayName,
+                dateEntries =
+                    listOf(
+                        finishedEntry(validEnd),
+                        finishedEntry(LocalDateTime.now().plusHours(3)),
+                    ),
+            )
+
+        assertEquals(validEnd, context.initialStart)
+        val end = context.initialEnd ?: error("manual-create must open with an end time")
+        assertTrue(context.initialStart.isBefore(end))
+    }
+
+    /** A finished entry ending at [endedAt]; the rest of its fields do not reach the window rule. */
+    private fun finishedEntry(endedAt: LocalDateTime) =
+        TimeEntry(
+            id = "finished-$endedAt",
+            lifeIntentionCategory = LifeDimension.HEALTH_WELLNESS.displayName,
+            startedAt = endedAt.minusHours(1),
+            endedAt = endedAt,
+            createdAt = endedAt,
+            updatedAt = endedAt,
+            dimensionId = LifeDimension.HEALTH_WELLNESS.id,
+        )
 
     @Test
     fun existingEntry_usesEntryValues() {

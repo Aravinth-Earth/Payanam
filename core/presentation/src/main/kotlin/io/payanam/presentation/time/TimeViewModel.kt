@@ -18,6 +18,8 @@ import io.payanam.domain.repository.TimeEntryRepository
 import io.payanam.presentation.data.LocalDataLayer
 import io.payanam.presentation.flags.PlatformFeatureFlags
 import io.payanam.presentation.preferences.AppPreferenceKeys
+import io.payanam.presentation.tasks.HABIT_OCCURRENCE_LOOKBACK_DAYS
+import io.payanam.presentation.tasks.buildDueTodayByTaskId
 import io.payanam.scoring.port.TaskRecurrenceHandler
 import io.payanam.shared.logging.AppLogger
 import kotlinx.coroutines.CancellationException
@@ -37,6 +39,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
+
+/** How many times a due-today refresh may retry after the task list moved under it. */
+private const val REFRESH_DUE_TODAY_ATTEMPTS = 2
 
 /**
  * ViewModel for the Time-tracking screen: loads the selected day's entries,
@@ -87,10 +92,12 @@ class TimeViewModel(
             _uiState.update { it.copy(isLoading = true) }
             try {
                 taskRepository.getAllTasks().collect { tasks ->
+                    val dueTodayHabitTaskIds = buildDueTodayHabitTaskIds(tasks)
                     _uiState.update { state ->
                         state.copy(
                             tasks = tasks,
                             taskPickerTasks = buildTaskPickerTasks(state.plannedTasks, tasks),
+                            dueTodayHabitTaskIds = dueTodayHabitTaskIds,
                         )
                     }
                 }
@@ -102,6 +109,63 @@ class TimeViewModel(
         }
         loadEntriesForDate(_uiState.value.selectedDate)
     }
+
+    /**
+     * Ids of recurring tasks due today; a failed occurrence read keeps the last set so one bad read cannot end the task collection above.
+     */
+    private suspend fun buildDueTodayHabitTaskIds(tasks: List<Task>): Set<String> {
+        if (PlatformFeatureFlags.current.minimalModeEnabled) return emptySet()
+        val recurringSource = tasks.filter { it.recurrenceEnabled && it.status != "archived" }
+        if (recurringSource.isEmpty()) return emptySet()
+        return try {
+            val occurrencesMap =
+                taskOccurrenceRepository.getOccurrencesForTasksInLastNDays(
+                    recurringSource.map { it.id },
+                    HABIT_OCCURRENCE_LOOKBACK_DAYS,
+                )
+            val dueTodayByTaskId =
+                buildDueTodayByTaskId(
+                    tasks = recurringSource,
+                    occurrencesMap = occurrencesMap,
+                    today = LocalDate.now(),
+                    fetchFullHistory = { taskOccurrenceRepository.getOccurrencesByTaskId(it.id) },
+                )
+            dueTodayByTaskId.filterValues { it }.keys
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e("TimeViewModel.buildDueTodayHabitTaskIds", "Failed to compute due-today habit ids", e)
+            _uiState.value.dueTodayHabitTaskIds
+        }
+    }
+
+    /**
+     * Recomputes the due-today habit ids on demand: an occurrence write or a date rollover changes what
+     * is due without the task collection re-emitting, so a sheet opened later would otherwise read the
+     * set the last emission built.
+     */
+    fun refreshDueTodayHabits(): Job =
+        scope.launch {
+            repeat(REFRESH_DUE_TODAY_ATTEMPTS) {
+                val snapshotTasks = _uiState.value.tasks
+                val refreshed = buildDueTodayHabitTaskIds(snapshotTasks)
+                val liveHabitIds =
+                    snapshotTasks
+                        .filter { it.recurrenceEnabled && it.status != "archived" }
+                        .map { it.id }
+                        .toSet()
+                var published = false
+                _uiState.update { state ->
+                    if (state.tasks !== snapshotTasks) {
+                        state
+                    } else {
+                        published = true
+                        state.copy(dueTodayHabitTaskIds = refreshed.intersect(liveHabitIds))
+                    }
+                }
+                if (published) return@launch
+            }
+        }
 
     private fun observeActiveEntry() {
         scope.launch {
@@ -239,7 +303,8 @@ class TimeViewModel(
     /**
      * Starts a time entry for [dimensionId]/[dimensionLabel] (optionally tied to
      * [taskId]) from [startedAt], stops any active entry first, and hands off to
-     * the foreground tracking service + widget.
+     * the foreground tracking service + widget. [focusNote] is stored on the new
+     * entry when non-blank.
      */
     @Suppress("TooGenericExceptionCaught") // Intentional: multi-operation try block; any repo call can throw
     fun startTracking(
@@ -247,9 +312,11 @@ class TimeViewModel(
         dimensionLabel: String,
         taskId: String? = null,
         startedAt: LocalDateTime = LocalDateTime.now(),
+        focusNote: String? = null,
         onSuccess: (() -> Unit)? = null,
     ) {
         val normalizedTaskId = taskId?.trim()?.takeIf { it.isNotEmpty() }
+        val normalizedFocusNote = focusNote?.trim()?.takeIf { it.isNotEmpty() }
         logger.i(
             "TimeViewModel.startTracking",
             "Starting tracking",
@@ -272,6 +339,7 @@ class TimeViewModel(
                             dimensionId = dimensionId,
                             taskId = normalizedTaskId,
                             startedAt = startedAt,
+                            focusNote = normalizedFocusNote,
                         )
                     val entry = timeEntryRepository.startTimeEntry(input)
                     logger.i(

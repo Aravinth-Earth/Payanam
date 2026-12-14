@@ -23,6 +23,7 @@ import io.payanam.domain.repository.TaskRepository
 import io.payanam.domain.repository.TaskRescheduleRepository
 import io.payanam.scoring.CompletionStats
 import io.payanam.scoring.port.TaskRecurrenceHandler
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -360,6 +361,9 @@ internal class FakeTaskOccurrenceRepository : TaskOccurrenceRepository {
     /** When on, a date read fails instead of emitting. */
     var failForDate = false
 
+    /** When set, a bulk lookup waits on it, so a test can change tasks mid-refresh. */
+    var bulkLookupGate: CompletableDeferred<Unit>? = null
+
     /** Lets a held read emit. */
     fun releaseOccurrences() {
         released.value = true
@@ -387,12 +391,14 @@ internal class FakeTaskOccurrenceRepository : TaskOccurrenceRepository {
     override suspend fun getOccurrencesForTasksInLastNDays(
         taskIds: List<String>,
         days: Int,
-    ): Map<String, List<TaskOccurrence>> =
-        occurrences.value
+    ): Map<String, List<TaskOccurrence>> {
+        bulkLookupGate?.await()
+        return occurrences.value
             .filter {
                 it.taskId in
                     taskIds
             }.groupBy { it.taskId }
+    }
 
     override suspend fun getOccurrenceForDate(
         taskId: String,
