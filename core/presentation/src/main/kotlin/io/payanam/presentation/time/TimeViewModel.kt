@@ -136,6 +136,18 @@ class TimeViewModel(
         }
     }
 
+    /**
+     * Recomputes the due-today habit ids on demand: an occurrence write or a date rollover changes what
+     * is due without the task collection re-emitting, so a sheet opened later would otherwise read the
+     * set the last emission built.
+     */
+    fun refreshDueTodayHabits() {
+        scope.launch {
+            val refreshed = buildDueTodayHabitTaskIds(_uiState.value.tasks)
+            _uiState.update { it.copy(dueTodayHabitTaskIds = refreshed) }
+        }
+    }
+
     private fun observeActiveEntry() {
         scope.launch {
             timeEntryRepository.observeActiveTimeEntry().collect { active ->

@@ -173,6 +173,37 @@ class TimeViewModelTest {
         }
 
     /**
+     * The set is refreshed on demand, not only when the task collection emits: an occurrence row changes
+     * while the task row stays put, so the sheet opened later must recompute rather than read the stale set.
+     */
+    @Test
+    fun `refreshing due-today habits picks up an occurrence the load missed`() =
+        runTest {
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7"))
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+
+            // Only the occurrence store moves, so nothing re-emits the task flow that built the set.
+            taskOccurrenceRepository.occurrences.value =
+                listOf(
+                    io.payanam.presentation.tasks.occurrence(
+                        taskId = "habit-due",
+                        date = TASKS_TEST_DAY,
+                        status = "completed",
+                    ),
+                )
+            advanceUntilIdle()
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+
+            viewModel.refreshDueTodayHabits()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.dueTodayHabitTaskIds.isEmpty())
+        }
+
+    /**
      * The screen waits for all THREE sections before it says the date is ready, so a date whose entries
      * and tasks have arrived but whose occurrences have not must still read as loading.
      */

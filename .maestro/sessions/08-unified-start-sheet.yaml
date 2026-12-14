@@ -6,6 +6,7 @@ env:
   PASS: E2ETestPass!2026
   # Both shipped languages, as a regex; the same grouping 02-notes-journal-time.yaml uses.
   LOC_RUNNING_MINUTE: "(0h 1m|0மணி 1நிமி)"
+  LOC_ADD_TIME_ENTRY: "(Add Time Entry|நேரப் பதிவு சேர்)"
 ---
 # The unified start sheet end to end: open it from the Time FAB, search a task in Task mode, start a
 # note session from Note mode, stop it and read the entry back on the timeline, then reopen the sheet
@@ -13,7 +14,7 @@ env:
 
 # Preconditions are the ones 01-fresh-setup establishes.
 
-- evalScript: ${output.stamp = Date.now(); output.task = 'e2e-sheet-' + output.stamp + '-task'; output.note = 'e2e-sheet-' + output.stamp + '-note'}
+- evalScript: ${output.stamp = Date.now(); output.task = 'e2e-sheet-' + output.stamp + '-task'; output.other = 'e2e-sheet-' + output.stamp + '-other'; output.note = 'e2e-sheet-' + output.stamp + '-note'}
 
 - launchApp
 - runFlow:
@@ -29,7 +30,7 @@ env:
     file: ../subflows/stop-running-entry.yaml
 - takeScreenshot: 800-session-start
 
-# ---- preflight: one known task, so the sheet's search has a row to find ----
+# ---- preflight: two known tasks, so the sheet's search has a row to find and a row to filter out ----
 - tapOn:
     id: "nav.tab.tasks"
 - extendedWaitUntil:
@@ -61,6 +62,32 @@ env:
     visible: ".*${output.task}.*"
     timeout: 30000
 
+# The second task: the search below has to hide it, not merely find the first one.
+- tapOn:
+    id: "tasks.add_button"
+- extendedWaitUntil:
+    visible:
+      id: "task_add.title_field"
+    timeout: 20000
+- tapOn:
+    id: "task_add.title_field"
+- inputText: "${output.other}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "task_add.save_button"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "task_add.save_button"
+- extendedWaitUntil:
+    visible:
+      id: "tasks.add_button"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*${output.other}.*"
+    timeout: 30000
+
 # ---- 1-3: land on Time, open the sheet, assert its root ----
 - tapOn:
     id: "nav.tab.time"
@@ -76,17 +103,24 @@ env:
     timeout: 20000
 - takeScreenshot: 801-start-sheet
 
-# ---- 4: Task mode, search for the preflight task, expect its row ----
+# ---- 4: Task mode, search for the preflight task, expect its row and only its row ----
 - tapOn:
     id: "time_start_sheet.mode.task"
 - extendedWaitUntil:
     visible:
       id: "time_start_sheet.search.task"
     timeout: 20000
+# Both preflight tasks are listed before the search runs, so the row asserted gone below existed first.
+- extendedWaitUntil:
+    visible: ".*${output.other}.*"
+    timeout: 20000
 - tapOn:
     id: "time_start_sheet.search.task"
 - inputText: "${output.task}"
 - hideKeyboard
+- extendedWaitUntil:
+    notVisible: ".*${output.other}.*"
+    timeout: 20000
 - scrollUntilVisible:
     element:
       text: ".*${output.task}.*"
@@ -145,13 +179,18 @@ env:
     timeout: 20000
 - tapOn:
     id: "time_start_sheet.log_earlier"
+# The editor is identified by its own heading, not only by the confirm button.
+- extendedWaitUntil:
+    visible: "${LOC_ADD_TIME_ENTRY}"
+    timeout: 20000
 - extendedWaitUntil:
     visible:
       id: "edit_time_entry_confirm_button"
     timeout: 20000
 - takeScreenshot: 806-manual-editor
-# The start and end time fields sit in the editor's collapsed Time section, whose header shares its
-# text with the bottom-nav tab behind the dialog, so only the confirm button is asserted here.
+# Asserted instead of the start/end time text: both values are derived when the editor opens (start =
+# the previous entry's end, end = now) and no env var carries them, so their text is ambiguous here.
+# The heading plus the screenshot is what this flow can assert reliably.
 
 # Close the editor so the next flow in the run does not inherit an open dialog.
 - pressKey: Back

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +45,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -328,7 +333,11 @@ private fun StartSheetDimensionSelector(
             Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .testTag(TestTags.Time.START_SHEET_DIMENSION),
+                .testTag(TestTags.Time.START_SHEET_DIMENSION)
+                .semantics {
+                    role = Role.Button
+                    stateDescription = selected.label
+                },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, selected.color.copy(alpha = DIMENSION_BORDER_ALPHA)),
@@ -395,7 +404,11 @@ private fun StartSheetDimensionSelector(
                             Modifier
                                 .fillMaxWidth()
                                 .height(56.dp)
-                                .clickable { onDimensionSelected(dimension.option) }
+                                .selectable(
+                                    selected = dimension.option.id == selected.option.id,
+                                    onClick = { onDimensionSelected(dimension.option) },
+                                    role = Role.RadioButton,
+                                )
                                 .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -462,7 +475,11 @@ private fun DueHabitRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
+                .selectable(
+                    selected = selected,
+                    onClick = onToggle,
+                    role = Role.RadioButton,
+                )
                 .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -481,7 +498,8 @@ private fun DueHabitRow(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        RadioButton(selected = selected, onClick = onToggle)
+        // Inert: the row's selectable owns the toggle, so the row stays one merged accessibility node.
+        RadioButton(selected = selected, onClick = null)
     }
 }
 
@@ -498,7 +516,11 @@ private fun OpenTaskRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
+                .selectable(
+                    selected = selected,
+                    onClick = onToggle,
+                    role = Role.RadioButton,
+                )
                 .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -524,6 +546,7 @@ private fun OpenTaskRow(
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        RadioButton(selected = selected, onClick = onToggle)
+        // Inert: the row's selectable owns the toggle, so the row stays one merged accessibility node.
+        RadioButton(selected = selected, onClick = null)
     }
 }

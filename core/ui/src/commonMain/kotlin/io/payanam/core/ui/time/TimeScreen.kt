@@ -136,6 +136,7 @@ fun TimeScreen(
     }
     LaunchedEffect(openStartTrackingDialogRequestId) {
         val requestId = openStartTrackingDialogRequestId ?: return@LaunchedEffect
+        viewModel.refreshDueTodayHabits()
         showStartTrackingDialog = true
         logger.i(
             "TimeScreen.externalQuickStart",
@@ -494,6 +495,7 @@ fun TimeScreen(
                 FloatingActionButton(
                     onClick = {
                         logger.d("TimeScreen.startTrackingFabTapped", "Start tracking FAB tapped")
+                        viewModel.refreshDueTodayHabits()
                         showStartTrackingDialog = true
                     },
                     modifier = Modifier.testTag(TestTags.Time.START_TRACKING_FAB),
