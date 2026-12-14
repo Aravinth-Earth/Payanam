@@ -121,6 +121,12 @@ env:
 - extendedWaitUntil:
     visible: ".*${output.other}.*"
     timeout: 20000
+# Scrolling the row on screen can carry the search field away, so bring it back before typing.
+- scrollUntilVisible:
+    element:
+      id: "time_start_sheet.search.task"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "time_start_sheet.search.task"
 - inputText: "${output.task}"

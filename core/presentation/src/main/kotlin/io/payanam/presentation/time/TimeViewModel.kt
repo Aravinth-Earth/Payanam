@@ -40,6 +40,9 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
 
+/** How many times a due-today refresh may retry after the task list moved under it. */
+private const val REFRESH_DUE_TODAY_ATTEMPTS = 2
+
 /**
  * ViewModel for the Time-tracking screen: loads the selected day's entries,
  * planned tasks, and past occurrences, and drives start/stop/edit/continue
@@ -143,15 +146,17 @@ class TimeViewModel(
      */
     fun refreshDueTodayHabits(): Job =
         scope.launch {
-            val refreshed = buildDueTodayHabitTaskIds(_uiState.value.tasks)
-            _uiState.update { state ->
-                // Drop ids captured before a task was archived or stopped being recurring meanwhile.
+            repeat(REFRESH_DUE_TODAY_ATTEMPTS) {
+                val snapshot = _uiState.value
+                val refreshed = buildDueTodayHabitTaskIds(snapshot.tasks)
+                // A task list that moved during the read makes this result stale, so retry instead of writing it.
                 val liveHabitIds =
-                    state.tasks
+                    snapshot.tasks
                         .filter { it.recurrenceEnabled && it.status != "archived" }
                         .map { it.id }
                         .toSet()
-                state.copy(dueTodayHabitTaskIds = refreshed.intersect(liveHabitIds))
+                val updated = snapshot.copy(dueTodayHabitTaskIds = refreshed.intersect(liveHabitIds))
+                if (_uiState.compareAndSet(snapshot, updated)) return@launch
             }
         }
 

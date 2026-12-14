@@ -227,6 +227,33 @@ class TimeViewModelTest {
             assertTrue(viewModel.uiState.value.dueTodayHabitTaskIds.isEmpty())
         }
 
+    /** A second attempt recomputes from the newer list instead of writing the stale result. */
+    @Test
+    fun `refresh picks up a habit added while it is in flight`() =
+        runTest {
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7"))
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            val gate = CompletableDeferred<Unit>()
+            taskOccurrenceRepository.bulkLookupGate = gate
+            viewModel.refreshDueTodayHabits()
+            advanceUntilIdle()
+
+            taskRepository.tasks.value =
+                listOf(
+                    habit(id = "habit-due", rule = "1/7"),
+                    habit(id = "habit-added", rule = "1/7"),
+                )
+            advanceUntilIdle()
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(setOf("habit-due", "habit-added"), viewModel.uiState.value.dueTodayHabitTaskIds)
+        }
+
     /**
      * The screen waits for all THREE sections before it says the date is ready, so a date whose entries
      * and tasks have arrived but whose occurrences have not must still read as loading.
