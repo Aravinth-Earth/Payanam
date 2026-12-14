@@ -145,12 +145,14 @@ class TimeEntryRepositoryJvmTest {
         dimensionId: String? = null,
         category: String = "Work & Livelihood",
         taskId: String? = null,
+        focusNote: String? = null,
     ) = TimeEntryInput(
         lifeIntentionCategory = category,
         taskId = taskId,
         startedAt = startedAt,
         endedAt = endedAt,
         dimensionId = dimensionId,
+        focusNote = focusNote,
     )
 
     @Test
@@ -206,6 +208,17 @@ class TimeEntryRepositoryJvmTest {
 
             assertThat(stopped?.focusRating).isEqualTo(1.0)
             assertThat(stopped?.focusNote).isNull()
+        }
+
+    @Test
+    fun `a plain stop keeps the note written at start`(): Unit =
+        runBlocking {
+            val started = repository().startTimeEntry(input(focusNote = "start note"))
+
+            val stopped = repository().stopActiveTimeEntry()
+
+            assertThat(stopped?.focusNote).isEqualTo("start note")
+            assertThat(rawField(started.id, "focusNote")).isEqualTo("start note")
         }
 
     @Test

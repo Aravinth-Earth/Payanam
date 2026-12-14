@@ -227,6 +227,25 @@ class TaskAndTimeRepositoryIntegrityTest {
         }
 
     /**
+     * Time entry repository plain stop keeps the note written when the session started.
+     */
+    @Test
+    fun timeEntryRepository_stopActive_keepsStartFocusNote() =
+        runBlocking {
+            val started =
+                timeEntryRepository.startTimeEntry(
+                    TimeEntryInput(
+                        lifeIntentionCategory = "Unmapped Category",
+                        startedAt = LocalDateTime.of(2026, 2, 20, 9, 0),
+                        focusNote = "start note",
+                    ),
+                )
+            val stopped = timeEntryRepository.stopActiveTimeEntry()
+            assertThat(stopped?.focusNote).isEqualTo("start note")
+            assertThat(database.timeEntryDao().getById(started.id)?.focusNote).isEqualTo("start note")
+        }
+
+    /**
      * Time entry repository update and delete time entry persists then removes.
      */
     @Test

@@ -111,6 +111,13 @@ env:
       id: "time_start_sheet.search.task"
     timeout: 20000
 # Both preflight tasks are listed before the search runs, so the row asserted gone below existed first.
+# The other row can sort below older open tasks, so scroll it on screen before typing the search.
+- scrollUntilVisible:
+    element:
+      text: ".*${output.other}.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - extendedWaitUntil:
     visible: ".*${output.other}.*"
     timeout: 20000

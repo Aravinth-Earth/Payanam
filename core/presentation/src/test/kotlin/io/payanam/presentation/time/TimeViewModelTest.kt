@@ -203,6 +203,30 @@ class TimeViewModelTest {
             assertTrue(viewModel.uiState.value.dueTodayHabitTaskIds.isEmpty())
         }
 
+    /** A habit archived while a refresh is in flight must not land in the refreshed set. */
+    @Test
+    fun `refresh drops a habit archived while it is in flight`() =
+        runTest {
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7"))
+
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertEquals(setOf("habit-due"), viewModel.uiState.value.dueTodayHabitTaskIds)
+
+            val gate = CompletableDeferred<Unit>()
+            taskOccurrenceRepository.bulkLookupGate = gate
+            viewModel.refreshDueTodayHabits()
+            advanceUntilIdle()
+
+            taskRepository.tasks.value = listOf(habit(id = "habit-due", rule = "1/7").copy(status = "archived"))
+            advanceUntilIdle()
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.dueTodayHabitTaskIds.isEmpty())
+        }
+
     /**
      * The screen waits for all THREE sections before it says the date is ready, so a date whose entries
      * and tasks have arrived but whose occurrences have not must still read as loading.

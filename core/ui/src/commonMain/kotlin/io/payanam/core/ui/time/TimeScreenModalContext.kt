@@ -23,7 +23,7 @@ sealed interface TimeBlockModalTarget {
         val entry: TimeEntry,
     ) : TimeBlockModalTarget
 
-    /** Creating a fresh entry in a window that ends now on [selectedDate]. */
+    /** Creating a fresh entry in a window ending now (today) or at the end of [selectedDate]. */
     data class ManualCreate(
         val selectedDate: LocalDate,
     ) : TimeBlockModalTarget
@@ -79,9 +79,9 @@ data class TimeBlockModalInitialContext(
  * Derives the modal's opening form state from the trigger that opened it. The per-case differences
  * are deliberate: [TimeBlockModalTarget.ExistingEntry] restores the entry verbatim (a running entry
  * arrives with a null [TimeBlockModalInitialContext.initialEnd]);
- * [TimeBlockModalTarget.ManualCreate] opens a window that ends now - start is the `endedAt` of the
- * most recent finished entry in [dateEntries] when that lies before now, otherwise now minus one
- * hour; [TimeBlockModalTarget.GapCreate] takes its window verbatim from the tapped gap; and
+ * [TimeBlockModalTarget.ManualCreate] opens a window ending now on today's date, or at the end of
+ * the selected date otherwise - start is the latest `endedAt` in [dateEntries] before that end,
+ * otherwise one hour before it; [TimeBlockModalTarget.GapCreate] takes its window from the gap; and
  * [TimeBlockModalTarget.TaskBlock] derives a window backwards from completion (occurrence timing
  * when present, otherwise centred on the due time, 30 minutes by default).
  */
@@ -118,16 +118,26 @@ fun buildTimeBlockModalInitialContext(
 
             is TimeBlockModalTarget.ManualCreate -> {
                 val now = LocalDateTime.now()
-                val latestFinishedEnd = dateEntries.mapNotNull { it.endedAt }.maxOrNull()
-                // A start at or after now has no usable length, so that window falls back too.
-                val start = latestFinishedEnd?.takeIf { it.isBefore(now) } ?: now.minusHours(1)
+                val windowEnd =
+                    if (target.selectedDate == now.toLocalDate()) {
+                        now
+                    } else {
+                        target.selectedDate.atTime(LocalTime.MAX)
+                    }
+                // Ends at or after the window end are filtered out first, so a future end cannot hide a valid one.
+                val latestFinishedEnd =
+                    dateEntries
+                        .mapNotNull { it.endedAt }
+                        .filter { it.isBefore(windowEnd) }
+                        .maxOrNull()
+                val start = latestFinishedEnd ?: windowEnd.minusHours(1)
                 TimeBlockModalInitialContext(
                     titleKind = TimeBlockModalTitle.ADD_ENTRY,
                     initialDimensionId = fallbackDimensionId,
                     initialDimensionLabel = fallbackDimensionLabel,
                     initialTaskId = null,
                     initialStart = start,
-                    initialEnd = now,
+                    initialEnd = windowEnd,
                     initialFocusRating = null,
                     initialFocusNote = null,
                 )

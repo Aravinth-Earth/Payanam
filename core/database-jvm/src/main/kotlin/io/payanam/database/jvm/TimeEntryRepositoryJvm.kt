@@ -411,13 +411,15 @@ class TimeEntryRepositoryJvm(
             mapOf("id" to active.id, "dimensionId" to (active.dimensionId ?: "unknown")),
         )
         val now = LocalDateTime.now()
+        // A plain stop passes no note; it must not wipe the note written when the session started.
+        val effectiveFocusNote = focusNote ?: active.focusNote
         JdbcQueries.write(
             session,
             STOP_ENTRY_SQL,
             arrayOf(
                 PersistedDateTime.format(now),
                 focusRating?.toString(),
-                focusNote,
+                effectiveFocusNote,
                 PersistedDateTime.format(now),
                 PersistedDateTime.format(now),
                 active.id,

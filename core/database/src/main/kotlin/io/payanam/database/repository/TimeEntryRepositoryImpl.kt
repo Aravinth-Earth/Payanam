@@ -211,11 +211,13 @@ class TimeEntryRepositoryImpl
                 ),
             )
             val now = LocalDateTime.now()
+            // A plain stop passes no note; it must not wipe the note written when the session started.
+            val effectiveFocusNote = focusNote ?: active.focusNote
             sessionManager.requireDatabase().timeEntryDao().stopEntry(
                 id = active.id,
                 endedAt = PersistedDateTime.format(now),
                 focusRating = focusRating,
-                focusNote = focusNote,
+                focusNote = effectiveFocusNote,
                 focusRatedAt = PersistedDateTime.format(now),
                 updatedAt = PersistedDateTime.format(now),
             )

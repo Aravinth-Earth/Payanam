@@ -136,7 +136,8 @@ fun TimeScreen(
     }
     LaunchedEffect(openStartTrackingDialogRequestId) {
         val requestId = openStartTrackingDialogRequestId ?: return@LaunchedEffect
-        viewModel.refreshDueTodayHabits()
+        // join() does not throw on a failed refresh, so the sheet still opens.
+        viewModel.refreshDueTodayHabits().join()
         showStartTrackingDialog = true
         logger.i(
             "TimeScreen.externalQuickStart",
@@ -495,8 +496,11 @@ fun TimeScreen(
                 FloatingActionButton(
                     onClick = {
                         logger.d("TimeScreen.startTrackingFabTapped", "Start tracking FAB tapped")
-                        viewModel.refreshDueTodayHabits()
-                        showStartTrackingDialog = true
+                        coroutineScope.launch {
+                            // join() does not throw on a failed refresh, so the sheet still opens.
+                            viewModel.refreshDueTodayHabits().join()
+                            showStartTrackingDialog = true
+                        }
                     },
                     modifier = Modifier.testTag(TestTags.Time.START_TRACKING_FAB),
                 ) {

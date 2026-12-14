@@ -141,12 +141,19 @@ class TimeViewModel(
      * is due without the task collection re-emitting, so a sheet opened later would otherwise read the
      * set the last emission built.
      */
-    fun refreshDueTodayHabits() {
+    fun refreshDueTodayHabits(): Job =
         scope.launch {
             val refreshed = buildDueTodayHabitTaskIds(_uiState.value.tasks)
-            _uiState.update { it.copy(dueTodayHabitTaskIds = refreshed) }
+            _uiState.update { state ->
+                // Drop ids captured before a task was archived or stopped being recurring meanwhile.
+                val liveHabitIds =
+                    state.tasks
+                        .filter { it.recurrenceEnabled && it.status != "archived" }
+                        .map { it.id }
+                        .toSet()
+                state.copy(dueTodayHabitTaskIds = refreshed.intersect(liveHabitIds))
+            }
         }
-    }
 
     private fun observeActiveEntry() {
         scope.launch {
