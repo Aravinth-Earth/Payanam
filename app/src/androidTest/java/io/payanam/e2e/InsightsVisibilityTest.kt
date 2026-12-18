@@ -67,7 +67,7 @@ class InsightsVisibilityTest {
         openChartsSection()
         h.setChecked(l.locTime, false)
         h.clickNav(l.lenses)
-        rule.waitUntil(TEXT_WAIT_MS) { h.dumpTexts().size > 5 }
+        rule.waitForIdle()
         check(!h.existsTag(LENSES_TIME_OVERVIEW_TAG)) {
             "the Time module overview card survived its switch being turned off"
         }

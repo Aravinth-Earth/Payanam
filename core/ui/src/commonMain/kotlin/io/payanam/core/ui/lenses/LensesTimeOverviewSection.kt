@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -353,19 +354,25 @@ private fun TimeOverviewHeatmap(
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
     val cellColors = visibleDays.map { day -> hourDominantColors(day, appPrefs) }
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column(
+        Box(
             modifier =
                 Modifier
                     .width(24.dp)
                     .height(OVERVIEW_CHART_HEIGHT.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             listOf(0, 6, 12, 18).forEach { hour ->
+                val labelOffsetY =
+                    ((hour * OVERVIEW_CHART_HEIGHT / HOURS_PER_DAY).dp - 5.dp)
+                        .coerceAtLeast(0.dp)
                 Text(
                     text = "${hour}h",
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 8.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .offset(y = labelOffsetY),
                 )
             }
         }
@@ -524,18 +531,11 @@ private fun TimeOverviewDetail(
 ) {
     val strings = LocalUiStrings.current
     val dimensionId = row.dimensionId
-    val planned = if (dimensionId != null) uiState.selectedRangeSummary?.plannedByDimension?.get(dimensionId) else null
     val history = uiState.timeModuleHistorySummary
     val orderedMetrics = history?.metrics?.sortedByDescending { it.dayKey } ?: emptyList()
     val currentMetric = orderedMetrics.firstOrNull()
     val cells = mutableListOf<Pair<String, String>>()
-    if (planned != null) {
-        cells += strings.locPlanned to formatMinutes(planned)
-    }
     cells += strings.locTrackedTime to formatMinutes(row.minutes)
-    if (planned != null) {
-        cells += strings.locDeviation to formatSignedMinutes((row.minutes - planned).toLong())
-    }
     if (dimensionId != null && history != null && currentMetric != null) {
         val dimensionIds = listOf(dimensionId)
         val ascendingMetrics = orderedMetrics.asReversed()

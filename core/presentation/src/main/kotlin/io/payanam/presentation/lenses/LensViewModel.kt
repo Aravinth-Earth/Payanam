@@ -342,6 +342,7 @@ class LensViewModel(
      * Applies the Time-module toggle: loads time history, trend and heatmap when on, and clears
      * them when off.
      */
+    @Suppress("TooGenericExceptionCaught") // Intentional: history load can throw; trend/heatmap still run
     fun loadEnabledChartsSequentially(chartTimeModuleEnabled: Boolean) {
         chartLoadJob?.cancel()
         chartLoadJob =
@@ -366,12 +367,23 @@ class LensViewModel(
                     }
                 } else {
                     if (_uiState.value.timeModuleHistorySummary == null) {
-                        loadTimeModuleHistoryInternal()
-                        backfillContext?.let { context ->
-                            scheduleHistoryBackfill(
-                                context = context,
-                                maxHistoryLimit = INITIAL_BACKFILL_STAGE_LIMIT,
+                        try {
+                            loadTimeModuleHistoryInternal()
+                            backfillContext?.let { context ->
+                                scheduleHistoryBackfill(
+                                    context = context,
+                                    maxHistoryLimit = INITIAL_BACKFILL_STAGE_LIMIT,
+                                )
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logger.e(
+                                "LensViewModel.loadEnabledChartsSequentially",
+                                "Failed to load time module history",
+                                e,
                             )
+                            _uiState.update { it.copy(timeModuleHistorySummary = null) }
                         }
                     }
                     loadDimensionTrendInternal()
