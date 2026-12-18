@@ -506,11 +506,11 @@ class AppPreferencesWriterTest {
 
             writer.setChartTimeModuleEnabled(true)
             writer.setChartNoteModuleEnabled(false)
-            writer.setChartDailyRhythmExclEmpty(true)
+            writer.setChartTimeOverallSnapshotEnabled(true)
 
             assertEquals("true", settings.valueOf("chart_time_module_enabled"))
             assertEquals("false", settings.valueOf("chart_note_module_enabled"))
-            assertEquals("true", settings.valueOf("chart_daily_rhythm_excl_empty"))
+            assertEquals("true", settings.valueOf("chart_time_overall_snapshot_enabled"))
             // Each toggle owns its row: sharing one key across cards would make them read each other.
             assertEquals(3, settings.writes.size)
         }

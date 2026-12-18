@@ -267,40 +267,20 @@ object E2eLabels {
         val lifeDimension: String get() = shared.locLifeDimension
 
         // ── insights surfaces (shared copy) ────────────────────────────────────────────────────────
-        val insightsDailyScoreTrend: String get() = shared.settingsInsightsTimeDailyScoreTrendTitle
-        val insightsOverallScoreCard: String get() = shared.settingsInsightsTimeOverallScoreCardTitle
+        val lensTimeOverviewByDay: String get() = shared.locLensTimeOverviewByDay
 
         // ── surfaces the fresh-install journey classes reach (shared copy) ─────────────────────────
         val importAction: String get() = shared.settingsActionImport
         val exportAction: String get() = shared.settingsActionExport
         val insightsChartsVisibility: String get() = shared.settingsInsightsChartsVisibilityTitle
-        val lensTimeAverageDaily: String get() = shared.locLensTimeAverageDailyTitle
-        val insightsScoreCards: String get() = shared.settingsInsightsTimeScoreCardsTitle
-        val insightsLineGraphs: String get() = shared.settingsInsightsTimeLineGraphsTitle
-        val lensWeekGrid: String get() = shared.locLensWeekGridTitle
-        val lensMinutePattern: String get() = shared.locLensMinutePatternTitle
-        val chartExcludeEmptyDays: String get() = shared.locSettingsChartExclEmptyDays
 
         // ── insights row labels (shared copy; the row lists in InsightsVisibilityTest read these) ──
-        val locLensTimeAverageDailyTitle: String get() = shared.locLensTimeAverageDailyTitle
-        val locLensDimSplitTitle: String get() = shared.locLensDimSplitTitle
-        val locLensDimTrendTitle: String get() = shared.locLensDimTrendTitle
-        val locLensHeatmapTitle: String get() = shared.locLensHeatmapTitle
-        val locLensWeekGridTitle: String get() = shared.locLensWeekGridTitle
-        val locLensMinutePatternTitle: String get() = shared.locLensMinutePatternTitle
         val settingsInsightsTimeOverallSnapshotTitle: String get() = shared.settingsInsightsTimeOverallSnapshotTitle
-        val settingsInsightsTimeExecutionDetailsTitle: String get() = shared.settingsInsightsTimeExecutionDetailsTitle
         val locTime: String get() = shared.locTime
         val settingsDatabaseTasks: String get() = shared.settingsDatabaseTasks
         val locHabits: String get() = shared.locHabits
         val locJournalNotes: String get() = shared.locJournalNotes
         val settingsDatabaseNotes: String get() = shared.settingsDatabaseNotes
-        val settingsInsightsTimeOverallScoreCardTitle: String get() = shared.settingsInsightsTimeOverallScoreCardTitle
-        val settingsInsightsTimeDimensionScoreCardsTitle: String get() = shared.settingsInsightsTimeDimensionScoreCardsTitle
-        val settingsInsightsTimeDailyScoreTrendTitle: String get() = shared.settingsInsightsTimeDailyScoreTrendTitle
-        val settingsInsightsTimeProgressTrendTitle: String get() = shared.settingsInsightsTimeProgressTrendTitle
-        val settingsInsightsTimeHistoricalRankingTitle: String get() = shared.settingsInsightsTimeHistoricalRankingTitle
-        val settingsInsightsTimeMomentumStreakTitle: String get() = shared.settingsInsightsTimeMomentumStreakTitle
 
         /** "Build type mismatch — no compatible update is available for this install." */
         val updateTypeMismatch: String get() = shared.settingsUpdateTypeMismatch

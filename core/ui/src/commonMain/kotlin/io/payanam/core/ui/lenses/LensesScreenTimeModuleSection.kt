@@ -77,14 +77,13 @@ internal fun TimeModuleSectionContent(
 ) {
     val strings = LocalUiStrings.current
     val appPrefs = LocalAppPreferences.current
-    val scoreCardsEnabled = appPrefs.chartTimeScoreCardsEnabled
-    val overallScoreCardEnabled = scoreCardsEnabled && appPrefs.chartTimeOverallScoreCardEnabled
-    val dimensionScoreCardsEnabled = scoreCardsEnabled && appPrefs.chartTimeDimensionScoreCardsEnabled
-    val lineGraphsEnabled = appPrefs.chartTimeLineGraphsEnabled
-    val dailyScoreTrendEnabled = lineGraphsEnabled && appPrefs.chartTimeDailyScoreTrendEnabled
-    val progressTrendEnabled = lineGraphsEnabled && appPrefs.chartTimeProgressTrendEnabled
-    val historicalRankingEnabled = lineGraphsEnabled && appPrefs.chartTimeHistoricalRankingEnabled
-    val momentumStreakEnabled = lineGraphsEnabled && appPrefs.chartTimeMomentumStreakEnabled
+    val overallScoreCardEnabled = false
+    val dimensionScoreCardsEnabled = false
+    val lineGraphsEnabled = false
+    val dailyScoreTrendEnabled = false
+    val progressTrendEnabled = false
+    val historicalRankingEnabled = false
+    val momentumStreakEnabled = false
     val plannedMap = summary?.plannedByDimension ?: emptyMap()
     val baseActualMap = summary?.actualByDimension ?: emptyMap()
     val supplementalActualMap = summary?.supplementalActualByDimension ?: emptyMap()

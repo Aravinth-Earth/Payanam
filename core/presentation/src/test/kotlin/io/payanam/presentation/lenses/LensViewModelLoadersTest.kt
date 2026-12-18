@@ -76,27 +76,9 @@ class LensViewModelLoadersTest {
 
     private fun lensViewModel(): LensViewModel = LensViewModel(repository, scope = CoroutineScope(dispatcher))
 
-    /** Everything the screen can toggle on. */
-    private fun LensViewModel.enableEveryChart() {
-        loadEnabledChartsSequentially(
-            chartTimeModuleEnabled = true,
-            chartTimeScoreCardsEnabled = true,
-            chartTimeOverallScoreCardEnabled = true,
-            chartTimeDimensionScoreCardsEnabled = true,
-            chartTimeLineGraphsEnabled = true,
-            chartTimeDailyScoreTrendEnabled = true,
-            chartTimeProgressTrendEnabled = true,
-            chartTimeHistoricalRankingEnabled = true,
-            chartTimeMomentumStreakEnabled = true,
-            chartDimSplitEnabled = true,
-            chartAverageDailyTimeEnabled = true,
-            chartDimTrendEnabled = true,
-            chartDailyTimelineEnabled = true,
-            chartWeeklyPatternEnabled = true,
-            chartWeeklyPatternExclEmpty = true,
-            chartDailyRhythmEnabled = true,
-            chartDailyRhythmExclEmpty = true,
-        )
+    /** Enables the Time module, the one chart-visibility toggle the loader reads. */
+    private fun LensViewModel.enableTimeModule() {
+        loadEnabledChartsSequentially(chartTimeModuleEnabled = true)
     }
 
     /** A settled ViewModel whose initial load has published. */
@@ -215,10 +197,8 @@ class LensViewModelLoadersTest {
             settle { model.uiState.value.selectedTimeWindow == LensTimeWindow.LAST_30_DAYS }
             assertEquals(LensTimeWindow.LAST_30_DAYS, model.uiState.value.selectedTimeWindow)
 
-            // The page index is relative to the mode's timeline, not to wall time: in PAST mode
-            // `goToPreviousWindowPage` walks FURTHER BACK (the index grows) and `goToNextWindowPage` walks
-            // toward the present (it shrinks). Both are gated on flags derived from the loaded range, so the
-            // invariant a caller can rely on is the direction and the floor.
+            // The page index is relative to the mode's timeline, not wall time: in PAST mode
+            // `goToPreviousWindowPage` walks further back and `goToNextWindowPage` walks toward the present.
             model.goToPreviousWindowPage()
             settle { model.uiState.value.windowPageIndex > 0 }
             val deeperInThePast = model.uiState.value.windowPageIndex
@@ -280,71 +260,66 @@ class LensViewModelLoadersTest {
         }
 
     @Test
-    fun `every enabled chart reaches its loader`() =
+    fun `the time module loads history, trend and heatmap`() =
         runTest(dispatcher) {
             val model = loadedViewModel()
+            repository.firstTrackedDate = LocalDate.now()
 
-            // The charts-on path refreshes the day's reflections only when the repository reports the day
-            // stale, and skips it otherwise - both branches are the contract, so this test takes the dirty one.
-            // The day key the path asks about is derived from the range's focus day, so the whole repository is
-            // marked stale rather than guessing it.
-            repository.reportAllDaysDirty = true
-            model.enableEveryChart()
+            model.enableTimeModule()
             settle {
-                repository.dimensionSplitCalls + repository.heatmapCalls + repository.weekGridCalls +
-                    repository.minutePatternCalls + repository.dimensionTrendCalls +
-                    repository.averageDailyTimeCalls + repository.focusAverageCalls > 0
+                repository.dimensionTrendCalls > 0 &&
+                    repository.heatmapCalls > 0 &&
+                    model.uiState.value.timeModuleHistorySummary != null
             }
 
-            val loadedCalls =
-                repository.dimensionSplitCalls + repository.heatmapCalls + repository.weekGridCalls +
-                    repository.minutePatternCalls + repository.dimensionTrendCalls +
-                    repository.averageDailyTimeCalls + repository.focusAverageCalls
-            assertTrue("the enabled charts read their datasets", loadedCalls > 0)
-
-            // The charts load ends by refreshing the day's reflections. That refresh is a launched job of its
-            // own, so a test that stops at the chart load never sees it run.
-            settle {
-                model.uiState.value.reflections
-                    .isNotEmpty()
-            }
-            assertTrue(
-                "the dirty day's reflections are published",
-                model.uiState.value.reflections
-                    .isNotEmpty(),
-            )
+            assertTrue("the trend loader ran", repository.dimensionTrendCalls > 0)
+            assertTrue("the heatmap loader ran", repository.heatmapCalls > 0)
+            assertNotNull("the history summary loaded", model.uiState.value.timeModuleHistorySummary)
+            assertEquals("the split loader does not run", 0, repository.dimensionSplitCalls)
+            assertEquals("the week grid loader does not run", 0, repository.weekGridCalls)
+            assertEquals("the minute pattern loader does not run", 0, repository.minutePatternCalls)
+            assertEquals("the average daily loader does not run", 0, repository.averageDailyTimeCalls)
         }
 
     @Test
-    fun `the time module off means no history summary`() =
+    fun `the time module off clears history, trend and heatmap without loading`() =
         runTest(dispatcher) {
             val model = loadedViewModel()
+            repository.firstTrackedDate = LocalDate.now()
+            model.enableTimeModule()
+            settle {
+                repository.dimensionTrendCalls > 0 &&
+                    repository.heatmapCalls > 0 &&
+                    model.uiState.value.timeModuleHistorySummary != null
+            }
+            val trendCalls = repository.dimensionTrendCalls
+            val heatmapCalls = repository.heatmapCalls
 
-            model.loadEnabledChartsSequentially(
-                chartTimeModuleEnabled = false,
-                chartTimeScoreCardsEnabled = false,
-                chartTimeOverallScoreCardEnabled = false,
-                chartTimeDimensionScoreCardsEnabled = false,
-                chartTimeLineGraphsEnabled = false,
-                chartTimeDailyScoreTrendEnabled = false,
-                chartTimeProgressTrendEnabled = false,
-                chartTimeHistoricalRankingEnabled = false,
-                chartTimeMomentumStreakEnabled = false,
-                chartDimSplitEnabled = false,
-                chartAverageDailyTimeEnabled = false,
-                chartDimTrendEnabled = false,
-                chartDailyTimelineEnabled = false,
-                chartWeeklyPatternEnabled = false,
-                chartWeeklyPatternExclEmpty = false,
-                chartDailyRhythmEnabled = false,
-                chartDailyRhythmExclEmpty = false,
-            )
-            settle { model.uiState.value.timeModuleHistorySummary != null }
+            model.loadEnabledChartsSequentially(chartTimeModuleEnabled = false)
+            settle {
+                model.uiState.value.timeModuleHistorySummary == null &&
+                    model.uiState.value.dimensionTrend.blocks
+                        .isEmpty() &&
+                    model.uiState.value.heatmap.days
+                        .isEmpty()
+            }
 
             assertNull(
                 "a disabled time module shows no history summary",
                 model.uiState.value.timeModuleHistorySummary,
             )
+            assertTrue(
+                "the trend state is cleared",
+                model.uiState.value.dimensionTrend.blocks
+                    .isEmpty(),
+            )
+            assertTrue(
+                "the heatmap state is cleared",
+                model.uiState.value.heatmap.days
+                    .isEmpty(),
+            )
+            assertEquals("the trend loader stays off", trendCalls, repository.dimensionTrendCalls)
+            assertEquals("the heatmap loader stays off", heatmapCalls, repository.heatmapCalls)
         }
 
     @Test
@@ -357,8 +332,8 @@ class LensViewModelLoadersTest {
             settle { model.uiState.value.timeModuleHistorySummary != null }
             assertNull(model.uiState.value.timeModuleHistorySummary)
 
-            model.enableEveryChart()
-            settle { repository.dimensionSplitCalls > 0 }
+            model.enableTimeModule()
+            settle { repository.dimensionTrendCalls > 0 }
 
             model.requestNextTimeHistoryStage()
             settle { !model.uiState.value.isLoading }
@@ -438,7 +413,7 @@ class LensViewModelLoadersTest {
             PlatformFeatureFlags.install(FeatureFlagsState(minimalModeEnabled = true))
             val model = loadedViewModel()
 
-            model.enableEveryChart()
+            model.enableTimeModule()
             settle { repository.focusAverageCalls > 0 }
 
             // The minimal path loads the focus averages and then the two daily-statistics loaders behind it -
@@ -451,8 +426,8 @@ class LensViewModelLoadersTest {
     fun `the history prefetch waits out its cooldown before asking again`() =
         runTest(dispatcher) {
             val model = loadedViewModel()
-            model.enableEveryChart()
-            settle { repository.dimensionSplitCalls > 0 }
+            model.enableTimeModule()
+            settle { repository.dimensionTrendCalls > 0 }
 
             // The prefetch is throttled against the process's monotonic clock, so the cooldown is real time,
             // not virtual: the first request is swallowed, and a second one after the window is not.

@@ -45,7 +45,7 @@ class SettingsTimeInsightsSectionTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `time module off hides the charts and the caption beneath it`() {
+    fun `time module off hides the overview caption and snapshot row beneath it`() {
         val writes = render(state(chartTimeModuleEnabled = false))
 
         composeRule.onAllNodesWithContentDescription(strings.locTime).assertCountEquals(1)
@@ -53,27 +53,16 @@ class SettingsTimeInsightsSectionTest {
         // The overview caption is inside the module's content, so it goes with it.
         composeRule.onAllNodesWithText(strings.settingsInsightsTimeOverviewTitle).assertCountEquals(0)
         composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeOverallSnapshotTitle).assertCountEquals(0)
-        composeRule.onAllNodesWithContentDescription(strings.locLensWeekGridTitle).assertCountEquals(0)
         assertTrue("no write without a gesture", writes.isEmpty())
     }
 
     @Test
-    fun `time module on shows its charts but not those of a group that is off`() {
-        val writes =
-            render(
-                state(
-                    chartTimeModuleEnabled = true,
-                    chartTimeScoreCardsEnabled = true,
-                    chartTimeLineGraphsEnabled = false,
-                ),
-            )
+    fun `time module on shows its caption and snapshot row`() {
+        val writes = render(state(chartTimeModuleEnabled = true))
 
         composeRule.onAllNodesWithText(strings.settingsInsightsTimeOverviewTitle).assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeOverallSnapshotTitle).assertCountEquals(1)
-        composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeOverallScoreCardTitle).assertCountEquals(1)
-        // The line-graphs group shares the parent, and is off, so its four charts stay hidden.
-        composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeDailyScoreTrendTitle).assertCountEquals(0)
-        composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeMomentumStreakTitle).assertCountEquals(0)
+        composeRule.onNodeWithContentDescription(strings.settingsInsightsTimeOverallSnapshotTitle).assertIsOff()
         assertTrue(writes.isEmpty())
     }
 
@@ -83,13 +72,13 @@ class SettingsTimeInsightsSectionTest {
         harness.render()
 
         // Nothing is drawn beneath the module until its own row is on.
-        composeRule.onAllNodesWithContentDescription(strings.locLensWeekGridTitle).assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeOverallSnapshotTitle).assertCountEquals(0)
         composeRule.onAllNodesWithText(strings.settingsInsightsTimeOverviewTitle).assertCountEquals(0)
 
         // The write goes to the store and back through the state, exactly as a caller's repository does.
         harness.click(strings.locTime)
 
-        composeRule.onAllNodesWithContentDescription(strings.locLensWeekGridTitle).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription(strings.settingsInsightsTimeOverallSnapshotTitle).assertCountEquals(1)
         composeRule.onAllNodesWithText(strings.settingsInsightsTimeOverviewTitle).assertCountEquals(1)
         assertEquals(listOf(AppPreferenceKeys.KEY_CHART_TIME_MODULE to true), harness.writes)
         composeRule.onNodeWithContentDescription(strings.locTime).assertIsOn()
@@ -97,44 +86,35 @@ class SettingsTimeInsightsSectionTest {
 
     @Test
     fun `switch reports the requested value and not the one it is drawing`() {
-        val harness = Harness(state(chartWeeklyPatternEnabled = false, chartWeeklyPatternExclEmpty = true))
+        val harness = Harness(state(chartTaskModuleEnabled = false))
         harness.render()
 
-        // The excl-empty row is stored ON and drawn on, while the chart above it is stored OFF: clicking
-        // the chart must report the value it was ASKED for, not the stale state it just read.
-        harness.click(strings.locLensWeekGridTitle)
-        assertEquals(listOf(AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN to true), harness.writes)
+        // Clicking a row reports the value it was ASKED for, not the state it read before the write.
+        harness.click(strings.settingsDatabaseTasks)
+        assertEquals(listOf(AppPreferenceKeys.KEY_CHART_TASK_MODULE to true), harness.writes)
 
-        harness.click(strings.locLensWeekGridTitle)
+        harness.click(strings.settingsDatabaseTasks)
         assertEquals(
             listOf(
-                AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN to true,
-                AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN to false,
+                AppPreferenceKeys.KEY_CHART_TASK_MODULE to true,
+                AppPreferenceKeys.KEY_CHART_TASK_MODULE to false,
             ),
             harness.writes,
         )
     }
 
     @Test
-    fun `a nested row draws its own state, not its parent chart's`() {
+    fun `a nested row draws its own state, not its parent module's`() {
         render(
             state(
                 chartTimeModuleEnabled = true,
-                chartWeeklyPatternEnabled = true,
-                chartWeeklyPatternExclEmpty = true,
-                chartDailyRhythmEnabled = true,
-                chartDailyRhythmExclEmpty = false,
+                chartTimeOverallSnapshotEnabled = false,
             ),
         )
 
-        // Both nested rows share ONE caption, so there are two nodes with it; the first belongs to the
-        // weekly-pattern chart and must read that chart's own row.
-        composeRule
-            .onAllNodesWithContentDescription(strings.locSettingsChartExclEmptyDays)[0]
-            .assertIsOn()
-        composeRule
-            .onAllNodesWithContentDescription(strings.locSettingsChartExclEmptyDays)[1]
-            .assertIsOff()
+        // The snapshot row is nested under the Time module and draws its own stored value.
+        composeRule.onNodeWithContentDescription(strings.locTime).assertIsOn()
+        composeRule.onNodeWithContentDescription(strings.settingsInsightsTimeOverallSnapshotTitle).assertIsOff()
     }
 
     @Test
@@ -142,18 +122,17 @@ class SettingsTimeInsightsSectionTest {
         val writes =
             render(
                 state(
-                    chartTimeModuleEnabled = true,
-                    chartDimSplitEnabled = true,
-                    chartDimTrendEnabled = false,
+                    chartTaskModuleEnabled = true,
+                    chartHabitModuleEnabled = false,
                 ),
             )
 
-        composeRule.onAllNodesWithContentDescription(strings.locLensDimSplitTitle)[0].assertIsOn()
-        composeRule.onAllNodesWithContentDescription(strings.locLensDimTrendTitle)[0].assertIsOff()
+        composeRule.onAllNodesWithContentDescription(strings.settingsDatabaseTasks)[0].assertIsOn()
+        composeRule.onAllNodesWithContentDescription(strings.locHabits)[0].assertIsOff()
 
         // Clicking the drawn-ON row reports that row's own key, carrying the value it was asked for.
-        composeRule.onAllNodesWithContentDescription(strings.locLensDimSplitTitle)[0].performClick()
-        assertEquals(listOf(AppPreferenceKeys.KEY_CHART_DIM_SPLIT to false), writes)
+        composeRule.onAllNodesWithContentDescription(strings.settingsDatabaseTasks)[0].performClick()
+        assertEquals(listOf(AppPreferenceKeys.KEY_CHART_TASK_MODULE to false), writes)
     }
 
     @Test
@@ -191,17 +170,16 @@ class SettingsTimeInsightsSectionTest {
     fun `each row reads the field its own key names`() {
         val state =
             AppPreferencesState(
-                chartWeeklyPatternExclEmpty = true,
-                chartDailyRhythmExclEmpty = false,
+                chartTaskModuleEnabled = true,
+                chartNoteModuleEnabled = false,
             )
 
-        assertTrue(state.chartVisibility(AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY))
-        assertTrue(!state.chartVisibility(AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY))
+        assertTrue(state.chartVisibility(AppPreferenceKeys.KEY_CHART_TASK_MODULE))
+        assertTrue(!state.chartVisibility(AppPreferenceKeys.KEY_CHART_NOTE_MODULE))
     }
 
     private val strings: UiStrings = UiStrings.of(UiLanguage.ENGLISH)
 
-    /** The keys a row and everything beneath it edit. */
     /**
      * The keys a row and everything beneath it edit.
      *
@@ -221,8 +199,7 @@ class SettingsTimeInsightsSectionTest {
      * The list is the CALLBACK's record rather than a captured field, so an assertion about it is a
      * statement about what the section asked the caller to do.
      */
-    private fun render(state: AppPreferencesState): List<Pair<String, Boolean>> =
-        Harness(state).also { it.render() }.writes
+    private fun render(state: AppPreferencesState): List<Pair<String, Boolean>> = Harness(state).also { it.render() }.writes
 
     /**
      * Renders the section over a store the section does not own.
@@ -260,45 +237,33 @@ class SettingsTimeInsightsSectionTest {
     }
 
     /** The state after the write the section asked for - the round trip a caller's read performs. */
-    private fun AppPreferencesState.withChart(key: String, enabled: Boolean): AppPreferencesState =
+    private fun AppPreferencesState.withChart(
+        key: String,
+        enabled: Boolean,
+    ): AppPreferencesState =
         when (key) {
             AppPreferenceKeys.KEY_CHART_TIME_MODULE -> copy(chartTimeModuleEnabled = enabled)
-            AppPreferenceKeys.KEY_CHART_TIME_SCORE_CARDS -> copy(chartTimeScoreCardsEnabled = enabled)
-            AppPreferenceKeys.KEY_CHART_TIME_LINE_GRAPHS -> copy(chartTimeLineGraphsEnabled = enabled)
-            AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN -> copy(chartWeeklyPatternEnabled = enabled)
-            AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY -> copy(chartWeeklyPatternExclEmpty = enabled)
-            AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM -> copy(chartDailyRhythmEnabled = enabled)
-            AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY -> copy(chartDailyRhythmExclEmpty = enabled)
-            AppPreferenceKeys.KEY_CHART_DIM_SPLIT -> copy(chartDimSplitEnabled = enabled)
-            AppPreferenceKeys.KEY_CHART_DIM_TREND -> copy(chartDimTrendEnabled = enabled)
+            AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SNAPSHOT -> copy(chartTimeOverallSnapshotEnabled = enabled)
             AppPreferenceKeys.KEY_CHART_TASK_MODULE -> copy(chartTaskModuleEnabled = enabled)
+            AppPreferenceKeys.KEY_CHART_HABIT_MODULE -> copy(chartHabitModuleEnabled = enabled)
+            AppPreferenceKeys.KEY_CHART_JOURNAL_MODULE -> copy(chartJournalModuleEnabled = enabled)
             AppPreferenceKeys.KEY_CHART_NOTE_MODULE -> copy(chartNoteModuleEnabled = enabled)
             else -> error("The harness does not model the row for $key")
         }
 
     private fun state(
         chartTimeModuleEnabled: Boolean = true,
-        chartTimeScoreCardsEnabled: Boolean = false,
-        chartTimeLineGraphsEnabled: Boolean = false,
-        chartWeeklyPatternEnabled: Boolean = false,
-        chartWeeklyPatternExclEmpty: Boolean = false,
-        chartDailyRhythmEnabled: Boolean = false,
-        chartDailyRhythmExclEmpty: Boolean = false,
-        chartDimSplitEnabled: Boolean = false,
-        chartDimTrendEnabled: Boolean = false,
+        chartTimeOverallSnapshotEnabled: Boolean = false,
         chartTaskModuleEnabled: Boolean = false,
+        chartHabitModuleEnabled: Boolean = false,
+        chartJournalModuleEnabled: Boolean = false,
         chartNoteModuleEnabled: Boolean = false,
     ) = AppPreferencesState(
         chartTimeModuleEnabled = chartTimeModuleEnabled,
-        chartTimeScoreCardsEnabled = chartTimeScoreCardsEnabled,
-        chartTimeLineGraphsEnabled = chartTimeLineGraphsEnabled,
-        chartWeeklyPatternEnabled = chartWeeklyPatternEnabled,
-        chartWeeklyPatternExclEmpty = chartWeeklyPatternExclEmpty,
-        chartDailyRhythmEnabled = chartDailyRhythmEnabled,
-        chartDailyRhythmExclEmpty = chartDailyRhythmExclEmpty,
-        chartDimSplitEnabled = chartDimSplitEnabled,
-        chartDimTrendEnabled = chartDimTrendEnabled,
+        chartTimeOverallSnapshotEnabled = chartTimeOverallSnapshotEnabled,
         chartTaskModuleEnabled = chartTaskModuleEnabled,
+        chartHabitModuleEnabled = chartHabitModuleEnabled,
+        chartJournalModuleEnabled = chartJournalModuleEnabled,
         chartNoteModuleEnabled = chartNoteModuleEnabled,
     )
 }

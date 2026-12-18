@@ -73,33 +73,6 @@ class AppPreferencesWriterDelegatesTest {
             ChartToggle("setChartTimeOverallSnapshotEnabled", "chart_time_overall_snapshot_enabled") { w, on ->
                 w.setChartTimeOverallSnapshotEnabled(on)
             },
-            ChartToggle("setChartTimeExecutionDetailsEnabled", "chart_time_execution_details_enabled") { w, on ->
-                w.setChartTimeExecutionDetailsEnabled(on)
-            },
-            ChartToggle("setChartTimeScoreCardsEnabled", "chart_time_score_cards_enabled") { w, on ->
-                w.setChartTimeScoreCardsEnabled(on)
-            },
-            ChartToggle("setChartTimeOverallScoreCardEnabled", "chart_time_overall_score_card_enabled") { w, on ->
-                w.setChartTimeOverallScoreCardEnabled(on)
-            },
-            ChartToggle("setChartTimeDimensionScoreCardsEnabled", "chart_time_dimension_score_cards_enabled") { w, on ->
-                w.setChartTimeDimensionScoreCardsEnabled(on)
-            },
-            ChartToggle("setChartTimeLineGraphsEnabled", "chart_time_line_graphs_enabled") { w, on ->
-                w.setChartTimeLineGraphsEnabled(on)
-            },
-            ChartToggle("setChartTimeDailyScoreTrendEnabled", "chart_time_daily_score_trend_enabled") { w, on ->
-                w.setChartTimeDailyScoreTrendEnabled(on)
-            },
-            ChartToggle("setChartTimeProgressTrendEnabled", "chart_time_progress_trend_enabled") { w, on ->
-                w.setChartTimeProgressTrendEnabled(on)
-            },
-            ChartToggle("setChartTimeHistoricalRankingEnabled", "chart_time_historical_ranking_enabled") { w, on ->
-                w.setChartTimeHistoricalRankingEnabled(on)
-            },
-            ChartToggle("setChartTimeMomentumStreakEnabled", "chart_time_momentum_streak_enabled") { w, on ->
-                w.setChartTimeMomentumStreakEnabled(on)
-            },
             ChartToggle("setChartTaskModuleEnabled", "chart_task_module_enabled") { w, on ->
                 w.setChartTaskModuleEnabled(on)
             },
@@ -111,30 +84,6 @@ class AppPreferencesWriterDelegatesTest {
             },
             ChartToggle("setChartNoteModuleEnabled", "chart_note_module_enabled") { w, on ->
                 w.setChartNoteModuleEnabled(on)
-            },
-            ChartToggle("setChartAverageDailyTimeEnabled", "chart_average_daily_time_enabled") { w, on ->
-                w.setChartAverageDailyTimeEnabled(on)
-            },
-            ChartToggle("setChartDimSplitEnabled", "chart_dim_split_enabled") { w, on ->
-                w.setChartDimSplitEnabled(on)
-            },
-            ChartToggle("setChartDimTrendEnabled", "chart_dim_trend_enabled") { w, on ->
-                w.setChartDimTrendEnabled(on)
-            },
-            ChartToggle("setChartDailyTimelineEnabled", "chart_daily_timeline_enabled") { w, on ->
-                w.setChartDailyTimelineEnabled(on)
-            },
-            ChartToggle("setChartWeeklyPatternEnabled", "chart_weekly_pattern_enabled") { w, on ->
-                w.setChartWeeklyPatternEnabled(on)
-            },
-            ChartToggle("setChartDailyRhythmEnabled", "chart_daily_rhythm_enabled") { w, on ->
-                w.setChartDailyRhythmEnabled(on)
-            },
-            ChartToggle("setChartWeeklyPatternExclEmpty", "chart_weekly_pattern_excl_empty") { w, on ->
-                w.setChartWeeklyPatternExclEmpty(on)
-            },
-            ChartToggle("setChartDailyRhythmExclEmpty", "chart_daily_rhythm_excl_empty") { w, on ->
-                w.setChartDailyRhythmExclEmpty(on)
             },
         )
 
@@ -259,10 +208,10 @@ class AppPreferencesWriterDelegatesTest {
     // ---------------------------------------------------------------- every named chart delegate
 
     /**
-     * All 23 named chart delegates write their OWN row, and spell the value the reader parses.
+     * All six named chart delegates write their OWN row, and spell the value the reader parses.
      *
-     * One loop over one table, not 23 test methods: the drift this guards against is a delegate pointed
-     * at a NEIGHBOUR's key, and 23 separate methods each holding its own writer would still pass if two
+     * One loop over one table, not six test methods: the drift this guards against is a delegate pointed
+     * at a NEIGHBOUR's key, and six separate methods each holding its own writer would still pass if two
      * of them shared a key. Seeing every pair side by side is what catches that, and asserting the write
      * COUNT is what catches a delegate that also wrote a row it does not own.
      */
@@ -312,9 +261,9 @@ class AppPreferencesWriterDelegatesTest {
     fun `the key-held chart setter accepts a chart key`() =
         runTest {
             val settings = RecordingSettings()
-            writer(settings).setChartVisibility("chart_dim_trend_enabled", false)
+            writer(settings).setChartVisibility("chart_note_module_enabled", false)
 
-            assertEquals("false", settings.valueOf("chart_dim_trend_enabled"))
+            assertEquals("false", settings.valueOf("chart_note_module_enabled"))
             assertEquals(1, settings.writes.size)
         }
 

@@ -26,29 +26,12 @@ data class ChartVisibilityToggle(
  * The per-chart keys are the whole contract here: there is no coarse module-wide row left to fall back
  * on, so a toggle absent from this list is one the section cannot offer. Every write the section makes
  * is one of these keys - the writer collapses them all to `setSetting(key, "true"/"false")` - which is
- * why the section hands the CALLER a single key-and-value callback rather than 23 named ones.
+ * why the section hands the CALLER a single key-and-value callback rather than six named ones.
  */
 internal val CHART_VISIBILITY_TOGGLES: List<ChartVisibilityToggle> =
     listOf(
         ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_MODULE) { it.chartTimeModuleEnabled },
         ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SNAPSHOT) { it.chartTimeOverallSnapshotEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_EXECUTION_DETAILS) { it.chartTimeExecutionDetailsEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_SCORE_CARDS) { it.chartTimeScoreCardsEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SCORE_CARD) { it.chartTimeOverallScoreCardEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_DIM_SCORE_CARDS) { it.chartTimeDimensionScoreCardsEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_LINE_GRAPHS) { it.chartTimeLineGraphsEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_DAILY_SCORE_TREND) { it.chartTimeDailyScoreTrendEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_PROGRESS_TREND) { it.chartTimeProgressTrendEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_HISTORICAL_RANKING) { it.chartTimeHistoricalRankingEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TIME_MOMENTUM_STREAK) { it.chartTimeMomentumStreakEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_AVERAGE_DAILY_TIME) { it.chartAverageDailyTimeEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_DIM_SPLIT) { it.chartDimSplitEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_DIM_TREND) { it.chartDimTrendEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_DAILY_TIMELINE) { it.chartDailyTimelineEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN) { it.chartWeeklyPatternEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY) { it.chartWeeklyPatternExclEmpty },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM) { it.chartDailyRhythmEnabled },
-        ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY) { it.chartDailyRhythmExclEmpty },
         ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_TASK_MODULE) { it.chartTaskModuleEnabled },
         ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_HABIT_MODULE) { it.chartHabitModuleEnabled },
         ChartVisibilityToggle(AppPreferenceKeys.KEY_CHART_JOURNAL_MODULE) { it.chartJournalModuleEnabled },

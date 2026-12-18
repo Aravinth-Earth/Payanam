@@ -866,69 +866,6 @@ class AppPreferencesViewModel @Inject constructor(
     }
 
     /**
-     * Toggles the Time execution-details card.
-     */
-    fun setChartTimeExecutionDetailsEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeExecutionDetailsEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the Time score-cards section.
-     */
-    fun setChartTimeScoreCardsEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeScoreCardsEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the Time overall score card.
-     */
-    fun setChartTimeOverallScoreCardEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeOverallScoreCardEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the per-dimension Time score cards.
-     */
-    fun setChartTimeDimensionScoreCardsEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeDimensionScoreCardsEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the Time line-graphs section.
-     */
-    fun setChartTimeLineGraphsEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeLineGraphsEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the daily score-trend chart.
-     */
-    fun setChartTimeDailyScoreTrendEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeDailyScoreTrendEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the progress-trend chart.
-     */
-    fun setChartTimeProgressTrendEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeProgressTrendEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the historical-ranking chart.
-     */
-    fun setChartTimeHistoricalRankingEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeHistoricalRankingEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the momentum-streak chart.
-     */
-    fun setChartTimeMomentumStreakEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartTimeMomentumStreakEnabled(enabled) }
-    }
-
-    /**
      * Toggles the Task insights module.
      */
     fun setChartTaskModuleEnabled(enabled: Boolean) {
@@ -954,62 +891,6 @@ class AppPreferencesViewModel @Inject constructor(
      */
     fun setChartNoteModuleEnabled(enabled: Boolean) {
         launchWrite { writer.setChartNoteModuleEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the average-daily-time chart.
-     */
-    fun setChartAverageDailyTimeEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartAverageDailyTimeEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the dimension-split chart.
-     */
-    fun setChartDimSplitEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartDimSplitEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the dimension-trend chart.
-     */
-    fun setChartDimTrendEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartDimTrendEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the daily-timeline chart.
-     */
-    fun setChartDailyTimelineEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartDailyTimelineEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the weekly-pattern chart.
-     */
-    fun setChartWeeklyPatternEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartWeeklyPatternEnabled(enabled) }
-    }
-
-    /**
-     * Toggles the daily-rhythm chart.
-     */
-    fun setChartDailyRhythmEnabled(enabled: Boolean) {
-        launchWrite { writer.setChartDailyRhythmEnabled(enabled) }
-    }
-
-    /**
-     * Toggles excluding empty days from the weekly-pattern chart.
-     */
-    fun setChartWeeklyPatternExclEmpty(enabled: Boolean) {
-        launchWrite { writer.setChartWeeklyPatternExclEmpty(enabled) }
-    }
-
-    /**
-     * Toggles excluding empty days from the daily-rhythm chart.
-     */
-    fun setChartDailyRhythmExclEmpty(enabled: Boolean) {
-        launchWrite { writer.setChartDailyRhythmExclEmpty(enabled) }
     }
 
     /**
@@ -1069,26 +950,9 @@ class AppPreferencesViewModel @Inject constructor(
         // Insights charts visibility keys
         private const val KEY_CHART_TIME_MODULE = AppPreferenceKeys.KEY_CHART_TIME_MODULE
         private const val KEY_CHART_TIME_OVERALL_SNAPSHOT = AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SNAPSHOT
-        private const val KEY_CHART_TIME_EXECUTION_DETAILS = AppPreferenceKeys.KEY_CHART_TIME_EXECUTION_DETAILS
-        private const val KEY_CHART_TIME_SCORE_CARDS = AppPreferenceKeys.KEY_CHART_TIME_SCORE_CARDS
-        private const val KEY_CHART_TIME_OVERALL_SCORE_CARD = AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SCORE_CARD
-        private const val KEY_CHART_TIME_DIM_SCORE_CARDS = AppPreferenceKeys.KEY_CHART_TIME_DIM_SCORE_CARDS
-        private const val KEY_CHART_TIME_LINE_GRAPHS = AppPreferenceKeys.KEY_CHART_TIME_LINE_GRAPHS
-        private const val KEY_CHART_TIME_DAILY_SCORE_TREND = AppPreferenceKeys.KEY_CHART_TIME_DAILY_SCORE_TREND
-        private const val KEY_CHART_TIME_PROGRESS_TREND = AppPreferenceKeys.KEY_CHART_TIME_PROGRESS_TREND
-        private const val KEY_CHART_TIME_HISTORICAL_RANKING = AppPreferenceKeys.KEY_CHART_TIME_HISTORICAL_RANKING
-        private const val KEY_CHART_TIME_MOMENTUM_STREAK = AppPreferenceKeys.KEY_CHART_TIME_MOMENTUM_STREAK
         private const val KEY_CHART_TASK_MODULE = AppPreferenceKeys.KEY_CHART_TASK_MODULE
         private const val KEY_CHART_HABIT_MODULE = AppPreferenceKeys.KEY_CHART_HABIT_MODULE
         private const val KEY_CHART_JOURNAL_MODULE = AppPreferenceKeys.KEY_CHART_JOURNAL_MODULE
         private const val KEY_CHART_NOTE_MODULE = AppPreferenceKeys.KEY_CHART_NOTE_MODULE
-        private const val KEY_CHART_AVERAGE_DAILY_TIME = AppPreferenceKeys.KEY_CHART_AVERAGE_DAILY_TIME
-        private const val KEY_CHART_DIM_SPLIT = AppPreferenceKeys.KEY_CHART_DIM_SPLIT
-        private const val KEY_CHART_DIM_TREND = AppPreferenceKeys.KEY_CHART_DIM_TREND
-        private const val KEY_CHART_DAILY_TIMELINE = AppPreferenceKeys.KEY_CHART_DAILY_TIMELINE
-        private const val KEY_CHART_WEEKLY_PATTERN = AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN
-        private const val KEY_CHART_DAILY_RHYTHM = AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM
-        private const val KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY = AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY
-        private const val KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY = AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY
     }
 }

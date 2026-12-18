@@ -75,25 +75,7 @@ class LensViewModelInteractionTest {
         }
 
     private fun LensViewModel.enableTimeHistoryCharts() {
-        loadEnabledChartsSequentially(
-            chartTimeModuleEnabled = true,
-            chartTimeScoreCardsEnabled = true,
-            chartTimeOverallScoreCardEnabled = true,
-            chartTimeDimensionScoreCardsEnabled = true,
-            chartTimeLineGraphsEnabled = true,
-            chartTimeDailyScoreTrendEnabled = true,
-            chartTimeProgressTrendEnabled = true,
-            chartTimeHistoricalRankingEnabled = true,
-            chartTimeMomentumStreakEnabled = true,
-            chartDimSplitEnabled = true,
-            chartAverageDailyTimeEnabled = true,
-            chartDimTrendEnabled = true,
-            chartDailyTimelineEnabled = true,
-            chartWeeklyPatternEnabled = true,
-            chartWeeklyPatternExclEmpty = true,
-            chartDailyRhythmEnabled = true,
-            chartDailyRhythmExclEmpty = true,
-        )
+        loadEnabledChartsSequentially(chartTimeModuleEnabled = true)
     }
 
     /**
@@ -202,7 +184,7 @@ class LensViewModelInteractionTest {
             settle { repository.focusAverageCalls > 0 }
 
             model.requestNextTimeHistoryStage()
-            settle { repository.dimensionSplitCalls > 0 }
+            settle { repository.dimensionTrendCalls > 0 }
 
             assertNull("minimal mode never builds a time history", model.uiState.value.timeModuleHistorySummary)
         }

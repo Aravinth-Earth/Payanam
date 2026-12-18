@@ -282,28 +282,13 @@ class AppPreferencesStateTest {
     }
 
     @Test
-    fun `insights chart defaults keep time module and average daily time enabled only`() {
+    fun `insights chart defaults keep only the time module enabled`() {
         val state = AppPreferencesState()
         assertEquals(true, state.chartTimeModuleEnabled)
         assertEquals(false, state.chartTimeOverallSnapshotEnabled)
-        assertEquals(false, state.chartTimeExecutionDetailsEnabled)
-        assertEquals(false, state.chartTimeScoreCardsEnabled)
-        assertEquals(false, state.chartTimeOverallScoreCardEnabled)
-        assertEquals(false, state.chartTimeDimensionScoreCardsEnabled)
-        assertEquals(false, state.chartTimeLineGraphsEnabled)
-        assertEquals(false, state.chartTimeDailyScoreTrendEnabled)
-        assertEquals(false, state.chartTimeProgressTrendEnabled)
-        assertEquals(false, state.chartTimeHistoricalRankingEnabled)
-        assertEquals(false, state.chartTimeMomentumStreakEnabled)
         assertEquals(false, state.chartTaskModuleEnabled)
         assertEquals(false, state.chartHabitModuleEnabled)
         assertEquals(false, state.chartJournalModuleEnabled)
         assertEquals(false, state.chartNoteModuleEnabled)
-        assertEquals(true, state.chartAverageDailyTimeEnabled)
-        assertEquals(false, state.chartDimSplitEnabled)
-        assertEquals(false, state.chartDimTrendEnabled)
-        assertEquals(false, state.chartDailyTimelineEnabled)
-        assertEquals(false, state.chartWeeklyPatternEnabled)
-        assertEquals(false, state.chartDailyRhythmEnabled)
     }
 }

@@ -46,24 +46,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.payanam.core.ui.lenses.taggedDimensionLine
 import io.payanam.core.ui.lenses.momentHint
-import io.payanam.core.ui.lenses.formatSignedMinutes
 import io.payanam.core.ui.lenses.formatMinutes
 import io.payanam.core.ui.lenses.collectDimensionIds
-import io.payanam.core.ui.lenses.WeekGridSection
 import io.payanam.core.ui.lenses.ModuleCard
-import io.payanam.core.ui.lenses.MinutePatternSection
 import io.payanam.core.ui.lenses.MinimalTaskSummaryRow
-import io.payanam.core.ui.lenses.LensTimeSplitItem
-import io.payanam.core.ui.lenses.LensTimeSplitCard
-import io.payanam.core.ui.lenses.LENS_DAY_MINUTES
-import io.payanam.core.ui.lenses.DimensionTrendSection
-import io.payanam.core.ui.lenses.DimensionSplitSection
-import io.payanam.core.ui.lenses.DimensionHeatmapSection
-import io.payanam.core.ui.lenses.AverageDailyTimeTableSection
 import io.payanam.presentation.lenses.LensUiState
 import io.payanam.presentation.lenses.LensMoment
 import io.payanam.presentation.lenses.DimensionTrendWindow
-import io.payanam.presentation.lenses.DimensionSplitWindow
 import io.payanam.core.ui.preferences.LocalAppPreferences
 import io.payanam.core.ui.preferences.colorForDimension
 import io.payanam.core.ui.preferences.colorForDimensionId
@@ -127,19 +116,10 @@ fun LensesScreen(
     LaunchedEffect(
         appPrefsForTrigger.chartTimeModuleEnabled,
         appPrefsForTrigger.chartTimeOverallSnapshotEnabled,
-        appPrefsForTrigger.chartTimeExecutionDetailsEnabled,
         appPrefsForTrigger.chartTaskModuleEnabled,
         appPrefsForTrigger.chartHabitModuleEnabled,
         appPrefsForTrigger.chartJournalModuleEnabled,
         appPrefsForTrigger.chartNoteModuleEnabled,
-        appPrefsForTrigger.chartTimeScoreCardsEnabled,
-        appPrefsForTrigger.chartTimeOverallScoreCardEnabled,
-        appPrefsForTrigger.chartTimeDimensionScoreCardsEnabled,
-        appPrefsForTrigger.chartTimeLineGraphsEnabled,
-        appPrefsForTrigger.chartTimeDailyScoreTrendEnabled,
-        appPrefsForTrigger.chartTimeProgressTrendEnabled,
-        appPrefsForTrigger.chartTimeHistoricalRankingEnabled,
-        appPrefsForTrigger.chartTimeMomentumStreakEnabled,
     ) {
         logger.d(
             "LensesScreen.chartVisibility",
@@ -147,61 +127,20 @@ fun LensesScreen(
             mapOf(
                 "time" to appPrefsForTrigger.chartTimeModuleEnabled,
                 "timeOverallSnapshot" to appPrefsForTrigger.chartTimeOverallSnapshotEnabled,
-                "timeExecutionDetails" to appPrefsForTrigger.chartTimeExecutionDetailsEnabled,
                 "tasks" to appPrefsForTrigger.chartTaskModuleEnabled,
                 "habits" to appPrefsForTrigger.chartHabitModuleEnabled,
                 "journal" to appPrefsForTrigger.chartJournalModuleEnabled,
                 "notes" to appPrefsForTrigger.chartNoteModuleEnabled,
-                "timeScoreCards" to appPrefsForTrigger.chartTimeScoreCardsEnabled,
-                "timeOverallScoreCard" to appPrefsForTrigger.chartTimeOverallScoreCardEnabled,
-                "timeDimensionScoreCards" to appPrefsForTrigger.chartTimeDimensionScoreCardsEnabled,
-                "timeLineGraphs" to appPrefsForTrigger.chartTimeLineGraphsEnabled,
-                "timeDailyScoreTrend" to appPrefsForTrigger.chartTimeDailyScoreTrendEnabled,
-                "timeProgressTrend" to appPrefsForTrigger.chartTimeProgressTrendEnabled,
-                "timeHistoricalRanking" to appPrefsForTrigger.chartTimeHistoricalRankingEnabled,
-                "timeMomentumStreak" to appPrefsForTrigger.chartTimeMomentumStreakEnabled,
             ),
         )
     }
     LaunchedEffect(
         uiState.isLoading,
         appPrefsForTrigger.chartTimeModuleEnabled,
-        appPrefsForTrigger.chartTimeScoreCardsEnabled,
-        appPrefsForTrigger.chartTimeOverallScoreCardEnabled,
-        appPrefsForTrigger.chartTimeDimensionScoreCardsEnabled,
-        appPrefsForTrigger.chartTimeLineGraphsEnabled,
-        appPrefsForTrigger.chartTimeDailyScoreTrendEnabled,
-        appPrefsForTrigger.chartTimeProgressTrendEnabled,
-        appPrefsForTrigger.chartTimeHistoricalRankingEnabled,
-        appPrefsForTrigger.chartTimeMomentumStreakEnabled,
-        appPrefsForTrigger.chartDimSplitEnabled,
-        appPrefsForTrigger.chartAverageDailyTimeEnabled,
-        appPrefsForTrigger.chartDimTrendEnabled,
-        appPrefsForTrigger.chartDailyTimelineEnabled,
-        appPrefsForTrigger.chartWeeklyPatternEnabled,
-        appPrefsForTrigger.chartWeeklyPatternExclEmpty,
-        appPrefsForTrigger.chartDailyRhythmEnabled,
-        appPrefsForTrigger.chartDailyRhythmExclEmpty,
     ) {
         if (!uiState.isLoading) {
             viewModel.loadEnabledChartsSequentially(
                 chartTimeModuleEnabled = appPrefsForTrigger.chartTimeModuleEnabled,
-                chartTimeScoreCardsEnabled = appPrefsForTrigger.chartTimeScoreCardsEnabled,
-                chartTimeOverallScoreCardEnabled = appPrefsForTrigger.chartTimeOverallScoreCardEnabled,
-                chartTimeDimensionScoreCardsEnabled = appPrefsForTrigger.chartTimeDimensionScoreCardsEnabled,
-                chartTimeLineGraphsEnabled = appPrefsForTrigger.chartTimeLineGraphsEnabled,
-                chartTimeDailyScoreTrendEnabled = appPrefsForTrigger.chartTimeDailyScoreTrendEnabled,
-                chartTimeProgressTrendEnabled = appPrefsForTrigger.chartTimeProgressTrendEnabled,
-                chartTimeHistoricalRankingEnabled = appPrefsForTrigger.chartTimeHistoricalRankingEnabled,
-                chartTimeMomentumStreakEnabled = appPrefsForTrigger.chartTimeMomentumStreakEnabled,
-                chartDimSplitEnabled = appPrefsForTrigger.chartDimSplitEnabled,
-                chartAverageDailyTimeEnabled = appPrefsForTrigger.chartAverageDailyTimeEnabled,
-                chartDimTrendEnabled = appPrefsForTrigger.chartDimTrendEnabled,
-                chartDailyTimelineEnabled = appPrefsForTrigger.chartDailyTimelineEnabled,
-                chartWeeklyPatternEnabled = appPrefsForTrigger.chartWeeklyPatternEnabled,
-                chartWeeklyPatternExclEmpty = appPrefsForTrigger.chartWeeklyPatternExclEmpty,
-                chartDailyRhythmEnabled = appPrefsForTrigger.chartDailyRhythmEnabled,
-                chartDailyRhythmExclEmpty = appPrefsForTrigger.chartDailyRhythmExclEmpty,
             )
         }
     }
@@ -263,8 +202,7 @@ fun LensesScreen(
             }
             ModuleSections(
                 scoreMatrixViewModel = scoreMatrixViewModel,
-                                uiState = uiState,
-                onRequestMoreHistory = viewModel::requestNextTimeHistoryStage,
+                uiState = uiState,
                 timeExpanded = timeExpanded,
                 onToggleTime = {
                     logger.d("LensesScreen.sectionToggled", "Section toggled", mapOf("section" to "time", "expanded" to !timeExpanded))
@@ -314,9 +252,6 @@ fun LensesScreen(
                     logger.d("LensesScreen.scoreDetailOpened", "Score detail opened", mapOf("type" to type, "key" to key))
                     onOpenScoreDetail(type, key)
                 },
-                onDimensionSplitWindowSelect = { viewModel.selectDimensionSplitWindow(it) },
-                onDimensionSplitShiftLeft = { viewModel.shiftDimensionSplitLeft() },
-                onDimensionSplitShiftRight = { viewModel.shiftDimensionSplitRight() },
                 onDimensionTrendWindowSelect = { viewModel.selectDimensionTrendWindow(it) },
             )
         }
@@ -350,7 +285,6 @@ private fun OverallCard(uiState: LensUiState) {
 private fun ModuleSections(
     scoreMatrixViewModel: LensHabitScoreViewModel,
     uiState: LensUiState,
-    onRequestMoreHistory: () -> Unit,
     timeExpanded: Boolean,
     onToggleTime: () -> Unit,
     tasksExpanded: Boolean,
@@ -367,24 +301,18 @@ private fun ModuleSections(
     onOpenJournal: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenScoreDetail: (type: String, key: String) -> Unit = { _, _ -> },
-    onDimensionSplitWindowSelect: (DimensionSplitWindow) -> Unit = {},
-    onDimensionSplitShiftLeft: () -> Unit = {},
-    onDimensionSplitShiftRight: () -> Unit = {},
     onDimensionTrendWindowSelect: (DimensionTrendWindow) -> Unit = {},
 ) {
     val strings = LocalUiStrings.current
     val summary = uiState.selectedRangeSummary
     val appPrefs = LocalAppPreferences.current
     val timeChartsEnabled = appPrefs.chartTimeModuleEnabled
-    val executionDetailsEnabled = appPrefs.chartTimeExecutionDetailsEnabled
     val taskModuleEnabled = appPrefs.chartTaskModuleEnabled
     val habitModuleEnabled = appPrefs.chartHabitModuleEnabled
     val journalModuleEnabled = appPrefs.chartJournalModuleEnabled
     val noteModuleEnabled = appPrefs.chartNoteModuleEnabled
-    val includeSupplementalActual = true
     val dimensionIds = collectDimensionIds(uiState).filter(appPrefs::isVisibleDimensionId)
     if (timeChartsEnabled) {
-        if (LocalFeatureFlags.current.minimalModeEnabled) {
         ModuleCard(
             title = strings.locTime,
             expanded = timeExpanded,
@@ -392,139 +320,11 @@ private fun ModuleSections(
             ctaText = strings.locGoToTime,
             onCta = onOpenTime,
         ) {
-            if (timeChartsEnabled) {
-                MinimalTrackedTimeBarChart(items = uiState.dailyTrackedTimeStats)
-                MinimalFocusBarChart(items = uiState.dailyFocusAverages)
-                MinimalFocusedHoursBarChart(items = uiState.dailyFocusedHoursStats)
-                if (appPrefs.chartAverageDailyTimeEnabled) {
-                    AverageDailyTimeTableSection(summary = uiState.averageDailyTimeTable)
-                }
-                if (appPrefs.chartDimSplitEnabled) {
-                    DimensionSplitSection(
-                        state = uiState.dimensionSplit,
-                        onWindowSelect = onDimensionSplitWindowSelect,
-                        onShiftLeft = onDimensionSplitShiftLeft,
-                        onShiftRight = onDimensionSplitShiftRight,
-                    )
-                }
-                if (appPrefs.chartDimTrendEnabled) {
-                    DimensionTrendSection(
-                        state = uiState.dimensionTrend,
-                        onWindowSelect = onDimensionTrendWindowSelect,
-                        appPrefs = appPrefs,
-                    )
-                }
-                if (appPrefs.chartDailyTimelineEnabled) {
-                    DimensionHeatmapSection(
-                        state = uiState.heatmap,
-                        appPrefs = appPrefs,
-                    )
-                }
-                if (appPrefs.chartWeeklyPatternEnabled) {
-                    WeekGridSection(
-                        state = uiState.weekGrid,
-                        appPrefs = appPrefs,
-                    )
-                }
-                if (appPrefs.chartDailyRhythmEnabled) {
-                    MinutePatternSection(
-                        state = uiState.minutePattern,
-                        appPrefs = appPrefs,
-                    )
-                }
-            }
-        }
-        } else {
-        ModuleCard(
-            title = strings.locTime,
-            expanded = timeExpanded,
-            onToggle = onToggleTime,
-            ctaText = strings.locGoToTime,
-            onCta = onOpenTime,
-        ) {
-            val planned = summary?.totalPlannedMinutes ?: 0
-            val actual = (summary?.totalActualMinutes ?: 0) - if (includeSupplementalActual) 0 else (summary?.supplementalActualMinutes ?: 0)
-            val missed = (planned - actual).coerceAtLeast(0)
-            val drift = actual - planned
-            val plannedTaskMinutes = summary?.plannedTaskMinutes ?: 0
-            val plannedHabitMinutes = summary?.plannedHabitMinutes ?: 0
-            val plannedTimeOnlyMinutes = (planned - plannedTaskMinutes - plannedHabitMinutes).coerceAtLeast(0)
-            val unplannedMinutes = (LENS_DAY_MINUTES - planned).coerceAtLeast(0)
-            val actualTaskMinutes = summary?.actualTaskMinutes ?: 0
-            val actualHabitMinutes = summary?.actualHabitMinutes ?: 0
-            val actualTimeOnlyMinutes = (actual - actualTaskMinutes - actualHabitMinutes).coerceAtLeast(0)
-            val untrackedMinutes = (summary?.totalUntrackedMinutes ?: 0).coerceAtLeast(0)
-            val planCoveragePercent = percentageValue(numerator = planned, denominator = LENS_DAY_MINUTES)
-            val readinessPercent = percentageValue(
-                numerator = ((summary?.averagePlanCompleteness ?: uiState.planCompletenessScore) * 100f).toInt(),
-                denominator = 100,
-            )
-            val completionQualityPercent = percentageValue(
-                numerator = ((summary?.averageAdherence ?: uiState.adherenceScore) * 100f).toInt(),
-                denominator = 100,
-            )
-            val addressedReflections = uiState.reflections.count { it.isAddressed }
-            val reflectionOutcome = strings.locLensKpiAddressedRatioValue.formatArgs(addressedReflections, uiState.reflections.size)
-            if (executionDetailsEnabled) {
-                MomentKpiRows(
-                    moment = uiState.selectedMoment,
-                    startRows = listOf(
-                        strings.locLensKpiPlannedLoad to formatMinutes(planned),
-                        strings.locLensKpiPlanCoverage to strings.locPercentValue.formatArgs(planCoveragePercent),
-                        strings.locLensKpiReadiness to strings.locPercentValue.formatArgs(readinessPercent),
-                    ),
-                    liveRows = listOf(
-                        strings.locLensKpiExecutionSoFar to formatMinutes(actual),
-                        strings.locLensKpiDrift to formatSignedMinutes(drift.toLong()),
-                        strings.locLensKpiMissedSoFar to formatMinutes(missed),
-                    ),
-                    closeRows = listOf(
-                        strings.locLensKpiCompletionQuality to strings.locPercentValue.formatArgs(completionQualityPercent),
-                        strings.locLensKpiReflectionOutcomes to reflectionOutcome,
-                        strings.locLensKpiFocusGap to formatMinutes(summary?.totalFocusGapMinutes ?: 0),
-                    ),
-                )
-                LensTimeSplitCard(
-                    title = strings.locLensTimePlannedBreakdown,
-                    items = listOf(
-                        LensTimeSplitItem(strings.locLensTimePlannedTimeOnly, plannedTimeOnlyMinutes),
-                        LensTimeSplitItem(strings.locLensTimePlannedTasks, plannedTaskMinutes),
-                        LensTimeSplitItem(strings.locLensTimePlannedHabits, plannedHabitMinutes),
-                        LensTimeSplitItem(strings.locLensTimeUnplanned, unplannedMinutes),
-                    ),
-                )
-                LensTimeSplitCard(
-                    title = strings.locLensTimeSpentBreakdown,
-                    items = listOf(
-                        LensTimeSplitItem(strings.locLensTimeSpentTimeOnly, actualTimeOnlyMinutes),
-                        LensTimeSplitItem(strings.locLensTimeSpentTasks, actualTaskMinutes),
-                        LensTimeSplitItem(strings.locLensTimeSpentHabits, actualHabitMinutes),
-                        LensTimeSplitItem(strings.locLensTimeSpentUntracked, untrackedMinutes),
-                    ),
-                )
-            }
-            TimeModuleSectionContent(
+            LensesTimeOverviewSection(
                 uiState = uiState,
-                summary = summary,
-                dimensionIds = dimensionIds,
-                includeSupplementalActual = includeSupplementalActual,
-                onRequestMoreHistory = onRequestMoreHistory,
+                onWindowSelect = onDimensionTrendWindowSelect,
             )
-            if (timeChartsEnabled && appPrefs.chartAverageDailyTimeEnabled) {
-                AverageDailyTimeTableSection(summary = uiState.averageDailyTimeTable)
-            }
-            if (timeChartsEnabled) {
-                TimeAdvancedChartSections(
-                    uiState = uiState,
-                    appPrefs = appPrefs,
-                    onDimensionSplitWindowSelect = onDimensionSplitWindowSelect,
-                    onDimensionSplitShiftLeft = onDimensionSplitShiftLeft,
-                    onDimensionSplitShiftRight = onDimensionSplitShiftRight,
-                    onDimensionTrendWindowSelect = onDimensionTrendWindowSelect,
-                )
-            }
         }
-        } // end minimal else
     }
     if (taskModuleEnabled) {
     ModuleCard(
@@ -695,50 +495,6 @@ private fun ModuleSections(
         }
         Text(strings.locLensNotesAddedPlaceholder)
     }
-    }
-}
-
-@Composable
-private fun TimeAdvancedChartSections(
-    uiState: LensUiState,
-    appPrefs: io.payanam.core.ui.preferences.AppPreferencesState,
-    onDimensionSplitWindowSelect: (DimensionSplitWindow) -> Unit,
-    onDimensionSplitShiftLeft: () -> Unit,
-    onDimensionSplitShiftRight: () -> Unit,
-    onDimensionTrendWindowSelect: (DimensionTrendWindow) -> Unit,
-) {
-    if (appPrefs.chartDimSplitEnabled) {
-        DimensionSplitSection(
-            state = uiState.dimensionSplit,
-            onWindowSelect = onDimensionSplitWindowSelect,
-            onShiftLeft = onDimensionSplitShiftLeft,
-            onShiftRight = onDimensionSplitShiftRight,
-        )
-    }
-    if (appPrefs.chartDimTrendEnabled) {
-        DimensionTrendSection(
-            state = uiState.dimensionTrend,
-            onWindowSelect = onDimensionTrendWindowSelect,
-            appPrefs = appPrefs,
-        )
-    }
-    if (appPrefs.chartDailyTimelineEnabled) {
-        DimensionHeatmapSection(
-            state = uiState.heatmap,
-            appPrefs = appPrefs,
-        )
-    }
-    if (appPrefs.chartWeeklyPatternEnabled) {
-        WeekGridSection(
-            state = uiState.weekGrid,
-            appPrefs = appPrefs,
-        )
-    }
-    if (appPrefs.chartDailyRhythmEnabled) {
-        MinutePatternSection(
-            state = uiState.minutePattern,
-            appPrefs = appPrefs,
-        )
     }
 }
 

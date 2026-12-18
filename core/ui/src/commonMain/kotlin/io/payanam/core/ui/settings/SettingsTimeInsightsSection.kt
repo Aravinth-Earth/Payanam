@@ -41,11 +41,11 @@ internal const val CAPTION_OVERVIEW = "caption.time_insights.overview"
 /**
  * Time insights settings section: which chart-visibility rows the dashboard may draw.
  *
- * WHY ONE KEYED CALLBACK RATHER THAN TWENTY-THREE NAMED ONES: every toggle here is the same operation -
+ * WHY ONE KEYED CALLBACK RATHER THAN SIX NAMED ONES: every toggle here is the same operation -
  * one boolean into one column of the `app_settings` table under that row's own key - and the writer
- * already collapses them all to `setSetting(key, "true"|"false")`. Twenty-three named callbacks would
- * have stated twenty-three times that there is a single write, and would have pushed a `when` over the
- * row identity into the section, which is exactly where the key already is. This is deliberately not the
+ * already collapses them all to `setSetting(key, "true"|"false")`. Six named callbacks would have
+ * stated six times that there is a single write, and would have pushed a `when` over the row identity
+ * into the section, which is exactly where the key already is. This is deliberately not the
  * auto-backup shape: that section's six callbacks exist because those six are six DIFFERENT operations,
  * and a `key, enabled` pair would have hidden the very distinction worth naming there.
  *
@@ -53,8 +53,8 @@ internal const val CAPTION_OVERVIEW = "caption.time_insights.overview"
  * constant its callback reports. Reading the state by field name while writing by key would be the bug
  * this shape removes: the row would draw honestly and write someone else's preference.
  *
- * There is no coarse module-wide row left to fall back on - every toggle here is its own per-chart key,
- * and there are twenty-three of them in the shared catalogue, which is what this section renders.
+ * There is no coarse module-wide row left to fall back on - every toggle here is its own key, and
+ * there are six of them in the shared catalogue, which is what this section renders.
  */
 @Composable
 fun SettingsTimeInsightsSection(
@@ -69,8 +69,8 @@ fun SettingsTimeInsightsSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // The first module nests its charts; the remaining three are leaf modules with no charts yet,
-        // so a single loop over all four renders the section and the divider that separates them.
+        // The first module nests its rows; the remaining four are leaf modules with no charts yet,
+        // so a single loop over all five renders the section and the divider that separates them.
         modules.forEachIndexed { index, module ->
             if (index == 1) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -109,9 +109,9 @@ internal data class InsightsRow(
 )
 
 /**
- * The four module rows, each naming the preference key it edits.
+ * The five module rows, each naming the preference key it edits.
  *
- * ORDER IS THE SECTION'S: the Time module first with its nested charts, then Task, Habit and Journal
+ * ORDER IS THE SECTION'S: the Time module first with its nested rows, then Task, Habit and Journal
  * then Note, each separated by the divider the loop above draws.
  */
 internal fun timeInsightsModules(strings: UiStrings): List<InsightsRow> =
@@ -135,122 +135,6 @@ internal fun timeInsightsModules(strings: UiStrings): List<InsightsRow> =
                         label = strings.settingsInsightsTimeOverallSnapshotTitle,
                         logTag = "SettingsTimeInsightsSection.timeOverallSnapshot",
                         logMessage = "Time overall snapshot card toggled",
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_TIME_EXECUTION_DETAILS,
-                        label = strings.settingsInsightsTimeExecutionDetailsTitle,
-                        logTag = "SettingsTimeInsightsSection.timeExecutionDetails",
-                        logMessage = "Time execution details toggled",
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_TIME_SCORE_CARDS,
-                        label = strings.settingsInsightsTimeScoreCardsTitle,
-                        logTag = "SettingsTimeInsightsSection.timeScoreCards",
-                        logMessage = "Time score cards section toggled",
-                        children =
-                            listOf(
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SCORE_CARD,
-                                    label = strings.settingsInsightsTimeOverallScoreCardTitle,
-                                    logTag = "SettingsTimeInsightsSection.timeOverallScoreCard",
-                                    logMessage = "Time overall score card toggled",
-                                ),
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_TIME_DIM_SCORE_CARDS,
-                                    label = strings.settingsInsightsTimeDimensionScoreCardsTitle,
-                                    logTag = "SettingsTimeInsightsSection.timeDimensionScoreCards",
-                                    logMessage = "Time dimension score cards toggled",
-                                ),
-                            ),
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_TIME_LINE_GRAPHS,
-                        label = strings.settingsInsightsTimeLineGraphsTitle,
-                        logTag = "SettingsTimeInsightsSection.timeLineGraphs",
-                        logMessage = "Time line graphs section toggled",
-                        children =
-                            listOf(
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_TIME_DAILY_SCORE_TREND,
-                                    label = strings.settingsInsightsTimeDailyScoreTrendTitle,
-                                    logTag = "SettingsTimeInsightsSection.timeDailyScoreTrend",
-                                    logMessage = "Time daily score trend toggled",
-                                ),
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_TIME_PROGRESS_TREND,
-                                    label = strings.settingsInsightsTimeProgressTrendTitle,
-                                    logTag = "SettingsTimeInsightsSection.timeProgressTrend",
-                                    logMessage = "Time progress trend toggled",
-                                ),
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_TIME_HISTORICAL_RANKING,
-                                    label = strings.settingsInsightsTimeHistoricalRankingTitle,
-                                    logTag = "SettingsTimeInsightsSection.timeHistoricalRanking",
-                                    logMessage = "Time historical ranking toggled",
-                                ),
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_TIME_MOMENTUM_STREAK,
-                                    label = strings.settingsInsightsTimeMomentumStreakTitle,
-                                    logTag = "SettingsTimeInsightsSection.timeMomentumStreak",
-                                    logMessage = "Time momentum streak toggled",
-                                ),
-                            ),
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_AVERAGE_DAILY_TIME,
-                        label = strings.locLensTimeAverageDailyTitle,
-                        logTag = "SettingsTimeInsightsSection.averageDailyTime",
-                        logMessage = "Average daily time chart toggled",
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_DIM_SPLIT,
-                        label = strings.locLensDimSplitTitle,
-                        logTag = "SettingsTimeInsightsSection.dimSplit",
-                        logMessage = "Chart dim split toggled",
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_DIM_TREND,
-                        label = strings.locLensDimTrendTitle,
-                        logTag = "SettingsTimeInsightsSection.dimTrend",
-                        logMessage = "Chart dim trend toggled",
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_DAILY_TIMELINE,
-                        label = strings.locLensHeatmapTitle,
-                        logTag = "SettingsTimeInsightsSection.dailyTimeline",
-                        logMessage = "Chart daily timeline toggled",
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN,
-                        label = strings.locLensWeekGridTitle,
-                        logTag = "SettingsTimeInsightsSection.weeklyPattern",
-                        logMessage = "Chart weekly pattern toggled",
-                        children =
-                            listOf(
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY,
-                                    label = strings.locSettingsChartExclEmptyDays,
-                                    logTag = "SettingsTimeInsightsSection.weeklyPatternExclEmpty",
-                                    logMessage = "Chart weekly pattern excl-empty toggled",
-                                    indented = true,
-                                ),
-                            ),
-                    ),
-                    InsightsRow(
-                        key = AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM,
-                        label = strings.locLensMinutePatternTitle,
-                        logTag = "SettingsTimeInsightsSection.dailyRhythm",
-                        logMessage = "Chart daily rhythm toggled",
-                        children =
-                            listOf(
-                                InsightsRow(
-                                    key = AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY,
-                                    label = strings.locSettingsChartExclEmptyDays,
-                                    logTag = "SettingsTimeInsightsSection.dailyRhythmExclEmpty",
-                                    logMessage = "Chart daily rhythm excl-empty toggled",
-                                    indented = true,
-                                ),
-                            ),
                     ),
                 ),
         ),
@@ -379,7 +263,7 @@ private fun ChartToggleRow(
                 )
             },
             // The row's label is a separate Text, so without this the switch is announced as an
-            // unlabelled control — on a screen of 21 switches that is unusable with a screen
+            // unlabelled control — on a screen of six switches that is unusable with a screen
             // reader, and it is also invisible to UI tests, which can only reach a control through
             // its accessibility node. The label lives in the semantics tree only; nothing about
             // the visible layout changes, and the switch stays the sole touch target.
