@@ -450,10 +450,11 @@ abstract class DesktopAppJourneyHarness {
         preferences: AppPreferencesState? = null,
         language: UiLanguage = UiLanguage.ENGLISH,
         fontScale: Float = 1f,
+        darkTheme: Boolean = false,
     ) {
         val screens = desktopNavHostScreens(preferences ?: AppPreferencesState())
         setContent {
-            PayanamTheme(darkTheme = false) {
+            PayanamTheme(darkTheme = darkTheme) {
                 val gateInputs = startupGateInputs(state)
                 val graph: @Composable () -> Unit = {
                     PayanamNavHost(

@@ -5,6 +5,7 @@
 package io.payanam.presentation.tasks
 
 import io.payanam.domain.model.Task
+import io.payanam.scoring.HabitImpactDelta
 import io.payanam.shared.logging.AppLogger
 import java.time.LocalDate
 
@@ -23,6 +24,7 @@ internal fun sortHabits(
     taskCheckmarks: Map<String, List<DayCheckmark>>,
     todayStatusByTaskId: Map<String, CheckmarkStatus> = emptyMap(),
     latestL1ByHabit: Map<String, io.payanam.domain.model.HabitL1Summary> = emptyMap(),
+    impactByHabit: Map<String, HabitImpactDelta> = emptyMap(),
 ): List<Task> {
     val scoreOf: (Task) -> Double = { latestL1ByHabit[it.id]?.runningAvg ?: 0.0 }
     return when (option) {
@@ -32,6 +34,24 @@ internal fun sortHabits(
 
         HabitSortOption.SCORE_LOW_HIGH -> {
             habits.sortedWith(compareBy(scoreOf).thenBy { it.id })
+        }
+
+        HabitSortOption.IMPACT_L1_DESC -> {
+            habits.sortedWith(
+                compareByDescending<Task> { impactByHabit[it.id]?.deltaFor(ImpactDeltaLevel.L1) ?: 0.0 }.thenBy { it.id },
+            )
+        }
+
+        HabitSortOption.IMPACT_L2_DESC -> {
+            habits.sortedWith(
+                compareByDescending<Task> { impactByHabit[it.id]?.deltaFor(ImpactDeltaLevel.L2) ?: 0.0 }.thenBy { it.id },
+            )
+        }
+
+        HabitSortOption.IMPACT_L3_DESC -> {
+            habits.sortedWith(
+                compareByDescending<Task> { impactByHabit[it.id]?.deltaFor(ImpactDeltaLevel.L3) ?: 0.0 }.thenBy { it.id },
+            )
         }
 
         HabitSortOption.BY_NAME -> {
@@ -59,6 +79,21 @@ internal fun sortHabits(
         }
     }
 }
+
+/** Delta used by an impact sort or badge at [level]. */
+internal fun HabitImpactDelta.deltaFor(level: ImpactDeltaLevel): Double =
+    when (level) {
+        ImpactDeltaLevel.L1 -> l1Delta
+        ImpactDeltaLevel.L2 -> l2Delta
+        ImpactDeltaLevel.L3 -> l3Delta
+    }
+
+/** Narrows the habit list to the selected dimensions; an empty selection keeps everything. */
+internal fun filterHabitsByDimension(
+    habits: List<Task>,
+    selectedDimensionIds: Set<String>,
+): List<Task> =
+    if (selectedDimensionIds.isEmpty()) habits else habits.filter { it.dimensionId in selectedDimensionIds }
 
 internal fun filterAndSortTasks(
     tasks: List<Task>,

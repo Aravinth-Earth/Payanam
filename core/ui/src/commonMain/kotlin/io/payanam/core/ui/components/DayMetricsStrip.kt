@@ -20,9 +20,13 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.core.ui.theme.scoreTextColor
 import io.payanam.presentation.habits.DayMetricChipData
+import io.payanam.presentation.scoring.ScoreMetricColumn
 
 /** Habits day-metrics strip: chips in cascade order - score, runningAvg, progress, streakPos,
  *  streakNet, posContinue, then Due - a single 7-column grid of value, rank and label. */
@@ -60,6 +64,19 @@ private fun DayMetricChip(
             neutralColor = MaterialTheme.colorScheme.onSurfaceVariant,
             darkTheme = MaterialTheme.colorScheme.surfaceContainerLow.luminance() < 0.5f,
         )
+    // Full localized caption when the column is known; the abbreviated label is the fallback.
+    val strings = LocalUiStrings.current
+    val label =
+        chip.column?.let { column ->
+            when (column) {
+                ScoreMetricColumn.SCORE -> strings.locScore
+                ScoreMetricColumn.RUNNING_AVG -> strings.locImpactMetricRunningAvgFull
+                ScoreMetricColumn.PROGRESS -> strings.locLensTimeProgressLabel
+                ScoreMetricColumn.STREAK_POS -> strings.locImpactMetricStreakPosFull
+                ScoreMetricColumn.STREAK_NET -> strings.locImpactMetricStreakNegFull
+                ScoreMetricColumn.POS_CONTINUE -> strings.locImpactMetricCountFull
+            }
+        } ?: chip.label
     Column(
         modifier =
             modifier
@@ -88,10 +105,15 @@ private fun DayMetricChip(
             textAlign = TextAlign.Center,
         )
         Text(
-            text = chip.label,
-            style = MaterialTheme.typography.labelSmall,
+            text = label,
+            // 9sp + normal tracking keeps each longest word ("Continue", "Progress") inside a
+            // ~50dp chip at 411dp, so wrapping happens at spaces, never mid-word.
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

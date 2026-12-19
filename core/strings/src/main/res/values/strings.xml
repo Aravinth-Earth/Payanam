@@ -294,6 +294,7 @@
     <string name="loc_database_corruption_detected">Database Corruption Detected</string>
     <string name="loc_database_needs_repair">Database Needs Repair</string>
     <string name="loc_database_schema_errors">Database Schema Errors</string>
+    <string name="loc_day">Day</string>
     <string name="loc_day_plan">Day Plan</string>
     <string name="loc_day_plan_auto_defaults">Auto Template Defaults</string>
     <string name="loc_day_plan_auto_resolved">Auto resolved template: %1$s</string>
@@ -418,7 +419,15 @@
     <string name="loc_how_was_it_any_observations">How was it? Any observations?</string>
     <string name="loc_impact">Impact</string>
     <string name="loc_impact_high_to_low">Impact High To Low</string>
+    <string name="loc_impact_level">Impact %1$s</string>
     <string name="loc_impact_levels">Impact Levels</string>
+    <string name="loc_impact_metric_count">Cnt</string>
+    <string name="loc_impact_metric_count_full">Continue count</string>
+    <string name="loc_impact_metric_running_avg_full">Running average</string>
+    <string name="loc_impact_metric_streak_neg">S-</string>
+    <string name="loc_impact_metric_streak_neg_full">Net streak</string>
+    <string name="loc_impact_metric_streak_pos">S+</string>
+    <string name="loc_impact_metric_streak_pos_full">Positive streak</string>
     <string name="loc_import_database_file">Import data (.db)</string>
     <string name="loc_import_or_create_new_database">Import Or Create New Database</string>
     <string name="loc_independent_of_due_date_leave_empty_to_skip">Independent of due date. Leave empty to skip.</string>
@@ -607,6 +616,7 @@
     <string name="loc_override_with_custom_duration">Override With Custom Duration</string>
     <string name="loc_override_with_custom_time">Override With Custom Time</string>
     <string name="loc_past">Past</string>
+    <string name="loc_pending">Pending</string>
     <string name="loc_per_dimension">Per Dimension</string>
     <string name="loc_percent_value">%1$d%%</string>
     <string name="loc_percent_value_decimal">%1$.2f%%</string>

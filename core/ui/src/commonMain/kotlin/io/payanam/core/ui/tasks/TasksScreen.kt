@@ -72,7 +72,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import io.payanam.presentation.tasks.HabitImpactUiState
 import io.payanam.presentation.tasks.HabitSortOption
+import io.payanam.presentation.tasks.ImpactDeltaLevel
 import io.payanam.presentation.tasks.TaskSortOption
 import io.payanam.core.ui.components.MinimalModeTaskFilterRow
 import io.payanam.presentation.tasks.TaskFilterCounts
@@ -82,6 +84,7 @@ import io.payanam.presentation.tasks.DayCheckmark
 import io.payanam.core.ui.components.DayHeaderRow
 import io.payanam.core.ui.components.DayMetricsStrip
 import io.payanam.core.ui.components.HabitCard
+import io.payanam.core.ui.components.ImpactHabitCard
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.components.calculateButtonCount
 import io.payanam.domain.model.Task
@@ -175,6 +178,7 @@ fun TasksScreen(
     val tracer = LocalDataLayer.current.tracer
     val logger = AppLogger.current
     val chromeState by viewModel.chromeUiState.collectAsState()
+    val impactState by viewModel.impactState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val actionFailedReasonPlaceholder = "__TASKS_ERROR_REASON__"
     val actionFailedMessageTemplate = strings.locActionFailedWithReason.formatArgs(actionFailedReasonPlaceholder)
@@ -309,7 +313,26 @@ fun TasksScreen(
                 },
                 showTaskSortMenu = showTaskSortMenu,
                 onShowTaskSortMenuChange = { showTaskSortMenu = it },
-                onSetHabitSortOption = viewModel::setHabitSortOption,
+                onSetHabitSortOption = { option ->
+                    viewModel.setHabitSortOption(option)
+                    val level =
+                        when (option) {
+                            HabitSortOption.IMPACT_L1_DESC -> ImpactDeltaLevel.L1
+                            HabitSortOption.IMPACT_L2_DESC -> ImpactDeltaLevel.L2
+                            HabitSortOption.IMPACT_L3_DESC -> ImpactDeltaLevel.L3
+                            else -> null
+                        }
+                    if (level != null) viewModel.setImpactDeltaLevel(level)
+                },
+                impactEnabled = impactState.impactEnabled,
+                onToggleImpact = { viewModel.setImpactEnabled(!impactState.impactEnabled) },
+                selectedDimensionIds = impactState.selectedDimensionIds,
+                onToggleDimension = { dimensionId ->
+                    val selected = impactState.selectedDimensionIds
+                    viewModel.setImpactDimensionIds(
+                        if (dimensionId in selected) selected - dimensionId else selected + dimensionId,
+                    )
+                },
                 onToggleShowCompletedHabits = viewModel::toggleShowCompletedHabits,
                 onToggleShowArchivedHabits = viewModel::toggleShowArchivedHabits,
                 onToggleHideAllMarkedToday = viewModel::toggleHideAllMarkedToday,
@@ -436,6 +459,7 @@ fun TasksScreen(
                 effectiveTabIndex == 0 -> {
                     HabitsTabRoute(
                         viewModel = viewModel,
+                        impactState = impactState,
                         searchActive = habitSearchActive,
                         searchQuery = habitSearchQuery,
                         onSearchQueryChange = { newQuery ->
@@ -544,6 +568,7 @@ fun TasksScreen(
 @Composable
 private fun HabitsTabRoute(
     viewModel: TasksViewModel,
+    impactState: HabitImpactUiState,
     searchActive: Boolean,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
@@ -559,6 +584,7 @@ private fun HabitsTabRoute(
     val dayMetricsState by viewModel.dayMetricsState.collectAsState()
     HabitsTabContent(
         rows = habitsTabState.rows,
+        impactState = impactState,
         totalHabitCount = habitsTabState.totalHabitCount,
         dueTodayOnly = chromeState.dueTodayOnly,
         searchActive = searchActive,
@@ -612,6 +638,7 @@ private fun TasksTabRoute(
 @Composable
 private fun HabitsTabContent(
     rows: List<HabitRowUiModel>,
+    impactState: HabitImpactUiState = HabitImpactUiState(),
     totalHabitCount: Int,
     dueTodayOnly: Boolean,
     searchActive: Boolean,
@@ -745,6 +772,14 @@ private fun HabitsTabContent(
                     ),
                 )
             }
+            if (impactState.impactEnabled) {
+                Text(
+                    text = strings.locImpact,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
             if (displayRows.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -769,27 +804,41 @@ private fun HabitsTabContent(
                     overscrollEffect = null,
                 ) {
                     // Date header as sticky header (stays pinned on scroll)
-                    stickyHeader(key = "day_header") {
-                        DayHeaderRow(buttonCount = buttonCount)
+                    if (!impactState.impactEnabled) {
+                        stickyHeader(key = "day_header") {
+                            DayHeaderRow(buttonCount = buttonCount)
+                        }
                     }
                     items(
                         items = displayRows,
                         key = { it.id },
                         contentType = { "habit_row" },
                     ) { row ->
-                        HabitCard(
-                            task = row.task,
-                            checkmarks = row.checkmarks,
-                            onCardClick = { onCardClick(row.task) },
-                            onCheckmarkClick = { checkmark ->
-                                onCheckmarkClick(row.id, checkmark)
-                            },
-                            onCheckmarkLongClick = { checkmark ->
-                                onCheckmarkLongClick(row.id, checkmark)
-                            },
-                            buttonCount = buttonCount,
-                            latestL1RunningAvg = row.latestL1?.runningAvg,
-                        )
+                        if (impactState.impactEnabled) {
+                            ImpactHabitCard(
+                                task = row.task,
+                                l1 = row.latestL1,
+                                impact = impactState.impactByHabit[row.id],
+                                deltaLevel = impactState.deltaLevel,
+                                impactEnabled = impactState.impactEnabled,
+                                todayStatus = row.todayStatus,
+                                onCardClick = { onCardClick(row.task) },
+                            )
+                        } else {
+                            HabitCard(
+                                task = row.task,
+                                checkmarks = row.checkmarks,
+                                onCardClick = { onCardClick(row.task) },
+                                onCheckmarkClick = { checkmark ->
+                                    onCheckmarkClick(row.id, checkmark)
+                                },
+                                onCheckmarkLongClick = { checkmark ->
+                                    onCheckmarkLongClick(row.id, checkmark)
+                                },
+                                buttonCount = buttonCount,
+                                latestL1RunningAvg = row.latestL1?.runningAvg,
+                            )
+                        }
                     }
                 }
             }

@@ -6,6 +6,7 @@ import io.payanam.core.ui.text.formatArgs
 import androidx.compose.runtime.remember
 import io.payanam.core.ui.components.TestTags
 import io.payanam.core.ui.components.exposeTestTagsAsResourceIds
+import io.payanam.core.ui.preferences.LocalAppPreferences
 import io.payanam.core.ui.text.LocalUiStrings
 import io.payanam.shared.logging.AppLogger
 import io.payanam.core.ui.flags.LocalFeatureFlags
@@ -17,9 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,6 +43,12 @@ import androidx.compose.ui.unit.dp
 import io.payanam.presentation.tasks.HabitSortOption
 import io.payanam.presentation.tasks.TaskSortOption
 import io.payanam.presentation.tasks.TasksChromeUiState
+
+/** Test selectors owned by the habits impact view; stable strings shared with the black-box journeys. */
+internal const val HABITS_IMPACT_TOGGLE_TAG = "habits.impact_toggle"
+internal const val HABITS_DIMENSION_FILTER_TAG_PREFIX = "habits.dim_filter_"
+
+internal fun habitDimensionFilterTag(dimensionId: String): String = HABITS_DIMENSION_FILTER_TAG_PREFIX + dimensionId
 
 /**
  * Marks a filter-menu row as checked/unchecked in the semantics tree.
@@ -71,6 +80,10 @@ internal fun TasksTopBar(
     showTaskSortMenu: Boolean,
     onShowTaskSortMenuChange: (Boolean) -> Unit,
     onSetHabitSortOption: (HabitSortOption) -> Unit,
+    impactEnabled: Boolean = false,
+    onToggleImpact: () -> Unit = {},
+    selectedDimensionIds: Set<String> = emptySet(),
+    onToggleDimension: (String) -> Unit = {},
     onToggleShowCompletedHabits: () -> Unit,
     onToggleShowArchivedHabits: () -> Unit,
     onToggleHideAllMarkedToday: () -> Unit,
@@ -90,7 +103,10 @@ internal fun TasksTopBar(
                 }
                 Text(text = title)
                 val subtitle = if (effectiveTabIndex == 0) {
-                    val filterActive = !chromeState.showCompletedHabits || chromeState.hideAllMarkedToday || chromeState.showArchivedHabits || chromeState.dueTodayOnly
+                    val dimensionFilterActive = impactEnabled && selectedDimensionIds.isNotEmpty()
+                    val filterActive =
+                        !chromeState.showCompletedHabits || chromeState.hideAllMarkedToday ||
+                            chromeState.showArchivedHabits || chromeState.dueTodayOnly || dimensionFilterActive
                     // Show "x of y" only when search/filter actually narrows the list;
                     // blank search query or no filters -> plain count.
                     val searchNarrows = habitSearchActive && habitSearchQuery.isNotBlank()
@@ -113,6 +129,21 @@ internal fun TasksTopBar(
         },
         actions = {
             if (effectiveTabIndex == 0) {
+                androidx.compose.material3.IconButton(
+                    onClick = {
+                        logger.d("TasksScreen.impactToggled", "Impact view toggled", mapOf("tab" to "habits", "enabled" to !impactEnabled))
+                        onToggleImpact()
+                    },
+                    modifier = Modifier
+                        .testTag(HABITS_IMPACT_TOGGLE_TAG)
+                        .semantics { toggleableState = if (impactEnabled) ToggleableState.On else ToggleableState.Off },
+                ) {
+                    Icon(
+                        imageVector = if (impactEnabled) Icons.Default.TrendingUp else Icons.Default.AutoGraph,
+                        contentDescription = strings.locImpact,
+                    )
+                }
+
                 if (!habitSearchActive) {
                     Box {
                         androidx.compose.material3.IconButton(
@@ -266,6 +297,40 @@ internal fun TasksTopBar(
                                 onToggleShowArchivedHabits()
                             },
                         )
+                        val dimensionOptions = LocalAppPreferences.current.dimensionPreferences.filter { it.isVisible }
+                        if (dimensionOptions.isNotEmpty()) {
+                            DropdownMenuItem(
+                                enabled = false,
+                                text = { Text(strings.locDimension) },
+                                onClick = {},
+                            )
+                        }
+                        dimensionOptions.forEach { dimension ->
+                            val checked = dimension.id in selectedDimensionIds
+                            DropdownMenuItem(
+                                modifier = Modifier
+                                    .testTag(habitDimensionFilterTag(dimension.id))
+                                    .filterRowChecked(checked),
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        androidx.compose.material3.Checkbox(
+                                            checked = checked,
+                                            onCheckedChange = null,
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(dimension.label)
+                                    }
+                                },
+                                onClick = {
+                                    logger.d(
+                                        "TasksScreen.habitDimensionToggled",
+                                        "Habit dimension filter toggled",
+                                        mapOf("tab" to "habits", "dimensionId" to dimension.id, "selected" to !checked),
+                                    )
+                                    onToggleDimension(dimension.id)
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -353,6 +418,9 @@ internal fun habitSortLabel(option: HabitSortOption): String {
         HabitSortOption.BY_DUE_TIME_REVERSE -> strings.locSortDueTimeLate
         HabitSortOption.SCORE_HIGH_LOW -> strings.locSortScoreHighLow
         HabitSortOption.SCORE_LOW_HIGH -> strings.locSortScoreLowHigh
+        HabitSortOption.IMPACT_L1_DESC -> strings.locImpactLevel.formatArgs("L1")
+        HabitSortOption.IMPACT_L2_DESC -> strings.locImpactLevel.formatArgs("L2")
+        HabitSortOption.IMPACT_L3_DESC -> strings.locImpactLevel.formatArgs("L3")
     }
 }
 
