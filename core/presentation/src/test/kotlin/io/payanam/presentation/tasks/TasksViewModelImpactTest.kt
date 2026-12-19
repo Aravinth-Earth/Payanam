@@ -241,14 +241,14 @@ class TasksViewModelImpactTest {
         }
 
     @Test
-    fun `loader failure falls back to the checkmark occurrence payload`() =
+    fun `loader failure clears the forecast`() =
         runTest(testDispatcher) {
             seedTwoHabits()
             loaderFails = true
             viewModel = createViewModel()
             advanceUntilIdle()
 
-            assertThat(viewModel.impactState.value.impactByHabit.keys).containsExactly("h1", "h2")
+            assertThat(viewModel.impactState.value.impactByHabit).isEmpty()
         }
 
     @Test

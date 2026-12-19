@@ -709,7 +709,13 @@ class TasksViewModel(
                 .onFailure { failure ->
                     if (failure is CancellationException) throw failure
                     logger.e("TasksViewModel.refreshImpactPreview", "Failed to load impact inputs", failure)
-                }.getOrElse { ImpactPreviewData() }
+                }.getOrNull()
+        if (data == null) {
+            // Never forecast from missing history: an empty payload inflates every gain.
+            // Clear the stale preview; the next successful refresh restores it.
+            _impactState.update { it.copy(impactByHabit = emptyMap()) }
+            return
+        }
         val preview =
             HabitImpactPreview.preview(
                 habits = recurring.map { it.toImpactEntity() },
