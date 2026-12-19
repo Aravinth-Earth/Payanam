@@ -110,27 +110,10 @@ fun mapAppPreferences(
     // Insights charts visibility prefs
     val chartTimeModuleEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_MODULE]?.toBoolean() ?: true
     val chartTimeOverallSnapshotEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SNAPSHOT]?.toBoolean() ?: false
-    val chartTimeExecutionDetailsEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_EXECUTION_DETAILS]?.toBoolean() ?: false
-    val chartTimeScoreCardsEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_SCORE_CARDS]?.toBoolean() ?: false
-    val chartTimeOverallScoreCardEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SCORE_CARD]?.toBoolean() ?: false
-    val chartTimeDimensionScoreCardsEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_DIM_SCORE_CARDS]?.toBoolean() ?: false
-    val chartTimeLineGraphsEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_LINE_GRAPHS]?.toBoolean() ?: false
-    val chartTimeDailyScoreTrendEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_DAILY_SCORE_TREND]?.toBoolean() ?: false
-    val chartTimeProgressTrendEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_PROGRESS_TREND]?.toBoolean() ?: false
-    val chartTimeHistoricalRankingEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_HISTORICAL_RANKING]?.toBoolean() ?: false
-    val chartTimeMomentumStreakEnabled = settings[AppPreferenceKeys.KEY_CHART_TIME_MOMENTUM_STREAK]?.toBoolean() ?: false
     val chartTaskModuleEnabled = settings[AppPreferenceKeys.KEY_CHART_TASK_MODULE]?.toBoolean() ?: false
     val chartHabitModuleEnabled = settings[AppPreferenceKeys.KEY_CHART_HABIT_MODULE]?.toBoolean() ?: false
     val chartJournalModuleEnabled = settings[AppPreferenceKeys.KEY_CHART_JOURNAL_MODULE]?.toBoolean() ?: false
     val chartNoteModuleEnabled = settings[AppPreferenceKeys.KEY_CHART_NOTE_MODULE]?.toBoolean() ?: false
-    val chartAverageDailyTimeEnabled = settings[AppPreferenceKeys.KEY_CHART_AVERAGE_DAILY_TIME]?.toBoolean() ?: true
-    val chartDimSplitEnabled = settings[AppPreferenceKeys.KEY_CHART_DIM_SPLIT]?.toBoolean() ?: false
-    val chartDimTrendEnabled = settings[AppPreferenceKeys.KEY_CHART_DIM_TREND]?.toBoolean() ?: false
-    val chartDailyTimelineEnabled = settings[AppPreferenceKeys.KEY_CHART_DAILY_TIMELINE]?.toBoolean() ?: false
-    val chartWeeklyPatternEnabled = settings[AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN]?.toBoolean() ?: false
-    val chartDailyRhythmEnabled = settings[AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM]?.toBoolean() ?: false
-    val chartWeeklyPatternExclEmpty = settings[AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY]?.toBoolean() ?: false
-    val chartDailyRhythmExclEmpty = settings[AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY]?.toBoolean() ?: false
     return AppPreferencesState(
         themeMode = themeMode,
         appLanguage = appLanguage,
@@ -159,27 +142,10 @@ fun mapAppPreferences(
         launchDestination = launchDestination,
         chartTimeModuleEnabled = chartTimeModuleEnabled,
         chartTimeOverallSnapshotEnabled = chartTimeOverallSnapshotEnabled,
-        chartTimeExecutionDetailsEnabled = chartTimeExecutionDetailsEnabled,
-        chartTimeScoreCardsEnabled = chartTimeScoreCardsEnabled,
-        chartTimeOverallScoreCardEnabled = chartTimeOverallScoreCardEnabled,
-        chartTimeDimensionScoreCardsEnabled = chartTimeDimensionScoreCardsEnabled,
-        chartTimeLineGraphsEnabled = chartTimeLineGraphsEnabled,
-        chartTimeDailyScoreTrendEnabled = chartTimeDailyScoreTrendEnabled,
-        chartTimeProgressTrendEnabled = chartTimeProgressTrendEnabled,
-        chartTimeHistoricalRankingEnabled = chartTimeHistoricalRankingEnabled,
-        chartTimeMomentumStreakEnabled = chartTimeMomentumStreakEnabled,
         chartTaskModuleEnabled = chartTaskModuleEnabled,
         chartHabitModuleEnabled = chartHabitModuleEnabled,
         chartJournalModuleEnabled = chartJournalModuleEnabled,
         chartNoteModuleEnabled = chartNoteModuleEnabled,
-        chartAverageDailyTimeEnabled = chartAverageDailyTimeEnabled,
-        chartDimSplitEnabled = chartDimSplitEnabled,
-        chartDimTrendEnabled = chartDimTrendEnabled,
-        chartDailyTimelineEnabled = chartDailyTimelineEnabled,
-        chartWeeklyPatternEnabled = chartWeeklyPatternEnabled,
-        chartDailyRhythmEnabled = chartDailyRhythmEnabled,
-        chartWeeklyPatternExclEmpty = chartWeeklyPatternExclEmpty,
-        chartDailyRhythmExclEmpty = chartDailyRhythmExclEmpty,
         isLoading = false,
     )
 }

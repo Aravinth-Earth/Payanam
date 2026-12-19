@@ -459,37 +459,6 @@ class AppPreferencesWriter(
     /** Toggles the Time overall-snapshot card. */
     suspend fun setChartTimeOverallSnapshotEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SNAPSHOT, enabled)
 
-    /** Toggles the Time execution-details card. */
-    suspend fun setChartTimeExecutionDetailsEnabled(enabled: Boolean) =
-        setChart(AppPreferenceKeys.KEY_CHART_TIME_EXECUTION_DETAILS, enabled)
-
-    /** Toggles the Time score-cards section. */
-    suspend fun setChartTimeScoreCardsEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TIME_SCORE_CARDS, enabled)
-
-    /** Toggles the Time overall score card. */
-    suspend fun setChartTimeOverallScoreCardEnabled(enabled: Boolean) =
-        setChart(AppPreferenceKeys.KEY_CHART_TIME_OVERALL_SCORE_CARD, enabled)
-
-    /** Toggles the per-dimension Time score cards. */
-    suspend fun setChartTimeDimensionScoreCardsEnabled(enabled: Boolean) =
-        setChart(AppPreferenceKeys.KEY_CHART_TIME_DIM_SCORE_CARDS, enabled)
-
-    /** Toggles the Time line-graphs section. */
-    suspend fun setChartTimeLineGraphsEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TIME_LINE_GRAPHS, enabled)
-
-    /** Toggles the daily score-trend chart. */
-    suspend fun setChartTimeDailyScoreTrendEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TIME_DAILY_SCORE_TREND, enabled)
-
-    /** Toggles the progress-trend chart. */
-    suspend fun setChartTimeProgressTrendEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TIME_PROGRESS_TREND, enabled)
-
-    /** Toggles the historical-ranking chart. */
-    suspend fun setChartTimeHistoricalRankingEnabled(enabled: Boolean) =
-        setChart(AppPreferenceKeys.KEY_CHART_TIME_HISTORICAL_RANKING, enabled)
-
-    /** Toggles the momentum-streak chart. */
-    suspend fun setChartTimeMomentumStreakEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TIME_MOMENTUM_STREAK, enabled)
-
     /** Toggles the Task insights module. */
     suspend fun setChartTaskModuleEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_TASK_MODULE, enabled)
 
@@ -501,30 +470,6 @@ class AppPreferencesWriter(
 
     /** Toggles the Note insights module. */
     suspend fun setChartNoteModuleEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_NOTE_MODULE, enabled)
-
-    /** Toggles the average-daily-time chart. */
-    suspend fun setChartAverageDailyTimeEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_AVERAGE_DAILY_TIME, enabled)
-
-    /** Toggles the dimension-split chart. */
-    suspend fun setChartDimSplitEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_DIM_SPLIT, enabled)
-
-    /** Toggles the dimension-trend chart. */
-    suspend fun setChartDimTrendEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_DIM_TREND, enabled)
-
-    /** Toggles the daily-timeline chart. */
-    suspend fun setChartDailyTimelineEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_DAILY_TIMELINE, enabled)
-
-    /** Toggles the weekly-pattern chart. */
-    suspend fun setChartWeeklyPatternEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN, enabled)
-
-    /** Toggles the daily-rhythm chart. */
-    suspend fun setChartDailyRhythmEnabled(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM, enabled)
-
-    /** Toggles excluding empty days from the weekly-pattern chart. */
-    suspend fun setChartWeeklyPatternExclEmpty(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY, enabled)
-
-    /** Toggles excluding empty days from the daily-rhythm chart. */
-    suspend fun setChartDailyRhythmExclEmpty(enabled: Boolean) = setChart(AppPreferenceKeys.KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY, enabled)
 
     /**
      * Toggles the chart-visibility row named by [key].
@@ -549,7 +494,7 @@ class AppPreferencesWriter(
      * Writes one chart-visibility toggle.
      *
      * Every chart toggle is this same row shape under a different key, so they share one writer and one
-     * log line rather than 23 copies that can drift apart - the divergence this migration is removing
+     * log line rather than six copies that can drift apart - the divergence this migration is removing
      * anyway, since each copy was hand-written next to the last.
      */
     private suspend fun setChart(

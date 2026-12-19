@@ -26,7 +26,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import io.payanam.core.ui.components.DimensionIconPicker
-import io.payanam.core.ui.lenses.DimensionSplitSection
 import io.payanam.core.ui.onboarding.OnboardingIntroScreen
 import io.payanam.core.ui.notes.NotesScreen
 import io.payanam.core.ui.preferences.AppPreferencesState
@@ -55,8 +54,6 @@ import io.payanam.domain.model.TaskOccurrence
 import io.payanam.domain.model.TimeEntry
 import io.payanam.domain.repository.NoteRepository
 import io.payanam.domain.repository.TagRepository
-import io.payanam.presentation.lenses.DimensionSplitState
-import io.payanam.presentation.lenses.DimensionSplitWindow
 import io.payanam.presentation.notes.NotesViewModel
 import io.payanam.presentation.settings.SettingsUiState
 import io.payanam.presentation.tasks.TaskFilter
@@ -82,7 +79,7 @@ import kotlinx.coroutines.flow.flowOf
  * reached by a press - the [SharedScreenFixture.prepare] step that reaches it. [renderScreen] applies all
  * of it, so the two sweeps cannot drift apart on how a screen is put on screen.
  *
- * WHY [SharedScreenFixture.prepare] EXISTS. Three of the fourteen fixtures are not measured in their
+ * WHY [SharedScreenFixture.prepare] EXISTS. Three of the thirteen fixtures are not measured in their
  * initial state: the Notes screen loads its list asynchronously (the sweep must wait for the note to be
  * published), the settings screen's debug switch is composed only once the debug card is opened, and the
  * icon picker's swatches exist only once its dialog is opened. Those are test-rule steps, and a
@@ -93,9 +90,8 @@ import kotlinx.coroutines.flow.flowOf
  * already proves renders: the preferences state from `SettingsScreenTest.prefs` (including its deliberate
  * `isLoading = false`, without which every settings section draws only a "loading preferences" line), the
  * settings UI state from `SettingsDataManagementSectionsTest.state`, the timeline preferences from
- * `TimeEntryBlockSemanticsTest.preferences`, the notes repositories from `NotesScreenTest`'s fakes, and
- * the split state from `DimensionSplitSectionSemanticsTest.render`. Inventing state here would make the
- * sweeps a test of the fixture rather than of the screen.
+ * `TimeEntryBlockSemanticsTest.preferences`, and the notes repositories from `NotesScreenTest`'s fakes.
+ * Inventing state here would make the sweeps a test of the fixture rather than of the screen.
  */
 class SharedScreenFixture(
     val name: String,
@@ -105,7 +101,7 @@ class SharedScreenFixture(
     val prepare: ComposeTestRule.() -> Unit = {},
 )
 
-/** The fourteen shared screens both sweeps render, in the order the naming sweep documents them. */
+/** The thirteen shared screens both sweeps render, in the order the naming sweep documents them. */
 val sharedScreenFixtures: List<SharedScreenFixture> =
     listOf(
         SharedScreenFixture(
@@ -154,7 +150,6 @@ val sharedScreenFixtures: List<SharedScreenFixture> =
                         prefsState =
                             AppPreferencesState(
                                 chartTimeModuleEnabled = true,
-                                chartTimeScoreCardsEnabled = true,
                                 chartTaskModuleEnabled = true,
                                 chartNoteModuleEnabled = true,
                             ),
@@ -176,20 +171,6 @@ val sharedScreenFixtures: List<SharedScreenFixture> =
                         onMapImportedHabitsClick = {},
                         onChangePassphraseClick = {},
                         onDeleteAllDataClick = {},
-                    )
-                }
-            },
-        ),
-        SharedScreenFixture(
-            name = "DimensionSplitSection",
-            minInteractiveControls = SplitControls,
-            content = {
-                CompositionLocalProvider(LocalUiStrings provides englishUiStrings) {
-                    DimensionSplitSection(
-                        state = splitState(),
-                        onWindowSelect = {},
-                        onShiftLeft = {},
-                        onShiftRight = {},
                     )
                 }
             },
@@ -591,21 +572,6 @@ internal fun settingsUiState() =
         importedUhabitsHabitCount = 3,
     )
 
-private fun splitState() =
-    DimensionSplitState(
-        window = DimensionSplitWindow.W1,
-        windowOffset = 0,
-        firstEntryDate = TIMELINE_DAY.minusDays(30),
-        effectiveStart = TIMELINE_DAY,
-        effectiveEnd = TIMELINE_DAY,
-        requestedStart = TIMELINE_DAY,
-        requestedEnd = TIMELINE_DAY,
-        byDimension = mapOf("dim_learning_growth" to 90, null to 10),
-        totalMinutes = 100,
-        canShiftLeft = true,
-        canShiftRight = true,
-    )
-
 /**
  * The floors the sweeps are pinned to.
  *
@@ -619,9 +585,8 @@ private fun splitState() =
  */
 internal const val AppearanceSegments = 9
 internal const val LandingSegments = 3
-internal const val ChartSwitches = 7
+internal const val ChartSwitches = 6
 internal const val DataManagementButtons = 6
-internal const val SplitControls = 3
 internal const val OnboardingControls = 2
 internal const val NotesControls = 3
 internal const val TimelineBlocks = 2

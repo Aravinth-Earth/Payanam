@@ -339,106 +339,56 @@ class LensViewModel(
     }
 
     /**
-     * Applies the user's chart-enablement toggles: decides whether the
-     * time-history module is active and triggers the relevant chart loads
-     * (dimension split, average daily time, trends, heatmap, weekly, rhythm).
+     * Applies the Time-module toggle: loads time history, trend and heatmap when on, and clears
+     * them when off.
      */
-    fun loadEnabledChartsSequentially(
-        chartTimeModuleEnabled: Boolean,
-        chartTimeScoreCardsEnabled: Boolean,
-        chartTimeOverallScoreCardEnabled: Boolean,
-        chartTimeDimensionScoreCardsEnabled: Boolean,
-        chartTimeLineGraphsEnabled: Boolean,
-        chartTimeDailyScoreTrendEnabled: Boolean,
-        chartTimeProgressTrendEnabled: Boolean,
-        chartTimeHistoricalRankingEnabled: Boolean,
-        chartTimeMomentumStreakEnabled: Boolean,
-        chartDimSplitEnabled: Boolean,
-        chartAverageDailyTimeEnabled: Boolean,
-        chartDimTrendEnabled: Boolean,
-        chartDailyTimelineEnabled: Boolean,
-        chartWeeklyPatternEnabled: Boolean,
-        chartWeeklyPatternExclEmpty: Boolean,
-        chartDailyRhythmEnabled: Boolean,
-        chartDailyRhythmExclEmpty: Boolean,
-    ) {
+    @Suppress("TooGenericExceptionCaught") // Intentional: history load can throw; trend/heatmap still run
+    fun loadEnabledChartsSequentially(chartTimeModuleEnabled: Boolean) {
         chartLoadJob?.cancel()
         chartLoadJob =
             scope.launch {
-                timeHistoryChartsEnabled =
-                    chartTimeModuleEnabled &&
-                    (
-                        (chartTimeScoreCardsEnabled && (chartTimeOverallScoreCardEnabled || chartTimeDimensionScoreCardsEnabled)) ||
-                            (
-                                chartTimeLineGraphsEnabled &&
-                                    (
-                                        chartTimeDailyScoreTrendEnabled || chartTimeProgressTrendEnabled ||
-                                            chartTimeHistoricalRankingEnabled ||
-                                            chartTimeMomentumStreakEnabled
-                                    )
-                            )
-                    )
+                timeHistoryChartsEnabled = chartTimeModuleEnabled
                 logger.d(
                     "LensViewModel.loadEnabledChartsSequentially",
                     "Loading enabled insight charts",
                     mapOf(
                         "timeModuleEnabled" to chartTimeModuleEnabled,
-                        "timeScoreCardsEnabled" to chartTimeScoreCardsEnabled,
-                        "timeOverallScoreCardEnabled" to chartTimeOverallScoreCardEnabled,
-                        "timeDimensionScoreCardsEnabled" to chartTimeDimensionScoreCardsEnabled,
-                        "timeLineGraphsEnabled" to chartTimeLineGraphsEnabled,
-                        "timeDailyScoreTrendEnabled" to chartTimeDailyScoreTrendEnabled,
-                        "timeProgressTrendEnabled" to chartTimeProgressTrendEnabled,
-                        "timeHistoricalRankingEnabled" to chartTimeHistoricalRankingEnabled,
-                        "timeMomentumStreakEnabled" to chartTimeMomentumStreakEnabled,
-                        "dimSplitEnabled" to chartDimSplitEnabled,
-                        "averageDailyTimeEnabled" to chartAverageDailyTimeEnabled,
-                        "dimTrendEnabled" to chartDimTrendEnabled,
-                        "dailyTimelineEnabled" to chartDailyTimelineEnabled,
-                        "weeklyPatternEnabled" to chartWeeklyPatternEnabled,
-                        "dailyRhythmEnabled" to chartDailyRhythmEnabled,
                         "timeHistoryChartsEnabled" to timeHistoryChartsEnabled,
                     ),
                 )
                 if (!timeHistoryChartsEnabled) {
                     historyBackfill.cancel()
-                    _uiState.update { it.copy(timeModuleHistorySummary = null) }
-                } else if (_uiState.value.timeModuleHistorySummary == null) {
-                    loadTimeModuleHistoryInternal()
-                    backfillContext?.let { context ->
-                        scheduleHistoryBackfill(
-                            context = context,
-                            maxHistoryLimit = INITIAL_BACKFILL_STAGE_LIMIT,
+                    _uiState.update {
+                        it.copy(
+                            timeModuleHistorySummary = null,
+                            dimensionTrend = DimensionTrendState(),
+                            heatmap = HeatmapState(),
                         )
                     }
-                }
-                if (chartTimeModuleEnabled && chartDimSplitEnabled) {
-                    loadDimensionSplitInternal()
-                }
-                if (chartTimeModuleEnabled && chartAverageDailyTimeEnabled) {
-                    if (_uiState.value.averageDailyTimeTable == null) {
-                        loadAverageDailyTimeInternal()
-                    } else {
-                        logger.d(
-                            "LensViewModel.loadEnabledChartsSequentially",
-                            "Reusing cached average daily time table",
-                            mapOf(
-                                "days" to (_uiState.value.averageDailyTimeTable?.totalCalendarDays ?: 0),
-                                "rows" to (
-                                    _uiState.value.averageDailyTimeTable
-                                        ?.rows
-                                        ?.size ?: 0
-                                ),
-                            ),
-                        )
+                } else {
+                    if (_uiState.value.timeModuleHistorySummary == null) {
+                        try {
+                            loadTimeModuleHistoryInternal()
+                            backfillContext?.let { context ->
+                                scheduleHistoryBackfill(
+                                    context = context,
+                                    maxHistoryLimit = INITIAL_BACKFILL_STAGE_LIMIT,
+                                )
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logger.e(
+                                "LensViewModel.loadEnabledChartsSequentially",
+                                "Failed to load time module history",
+                                e,
+                            )
+                            _uiState.update { it.copy(timeModuleHistorySummary = null) }
+                        }
                     }
-                } else if (!chartTimeModuleEnabled || !chartAverageDailyTimeEnabled) {
-                    _uiState.update { it.copy(averageDailyTimeTable = null) }
+                    loadDimensionTrendInternal()
+                    loadHeatmapInternal()
                 }
-                if (chartTimeModuleEnabled && chartDimTrendEnabled) loadDimensionTrendInternal()
-                if (chartTimeModuleEnabled && chartDailyTimelineEnabled) loadHeatmapInternal()
-                if (chartTimeModuleEnabled && chartWeeklyPatternEnabled) loadWeekGridInternal(chartWeeklyPatternExclEmpty)
-                if (chartTimeModuleEnabled && chartDailyRhythmEnabled) loadMinutePatternInternal(chartDailyRhythmExclEmpty)
             }
     }
 

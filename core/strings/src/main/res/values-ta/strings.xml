@@ -496,6 +496,11 @@
     <string name="loc_lens_time_day_score_line">நாள் மதிப்பெண்: %1$s</string>
     <string name="loc_lens_time_no_history">இந்த தேர்வுக்கு நேர வரலாறு இல்லை.</string>
     <string name="loc_lens_time_overall_label">நேரம் மொத்தம்</string>
+    <string name="loc_lens_time_overview_by_day">நாள் வாரியாக</string>
+    <string name="loc_lens_time_overview_by_time_of_day">நாளின் நேரப்படி</string>
+    <string name="loc_lens_time_overview_other">மற்றவை</string>
+    <string name="loc_lens_time_overview_show_all">அனைத்தையும் காட்டு %1$d</string>
+    <string name="loc_lens_time_overview_show_less">குறைவாகக் காட்டு</string>
     <string name="loc_lens_time_planned_breakdown">திட்டப் பிரிப்பு</string>
     <string name="loc_lens_time_planned_habits">பழக்கம் திட்ட நேரம்</string>
     <string name="loc_lens_time_planned_tasks">பணி திட்ட நேரம்</string>

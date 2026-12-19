@@ -91,24 +91,6 @@ object AppPreferenceKeys {
 
     const val KEY_CHART_TIME_OVERALL_SNAPSHOT = "chart_time_overall_snapshot_enabled"
 
-    const val KEY_CHART_TIME_EXECUTION_DETAILS = "chart_time_execution_details_enabled"
-
-    const val KEY_CHART_TIME_SCORE_CARDS = "chart_time_score_cards_enabled"
-
-    const val KEY_CHART_TIME_OVERALL_SCORE_CARD = "chart_time_overall_score_card_enabled"
-
-    const val KEY_CHART_TIME_DIM_SCORE_CARDS = "chart_time_dimension_score_cards_enabled"
-
-    const val KEY_CHART_TIME_LINE_GRAPHS = "chart_time_line_graphs_enabled"
-
-    const val KEY_CHART_TIME_DAILY_SCORE_TREND = "chart_time_daily_score_trend_enabled"
-
-    const val KEY_CHART_TIME_PROGRESS_TREND = "chart_time_progress_trend_enabled"
-
-    const val KEY_CHART_TIME_HISTORICAL_RANKING = "chart_time_historical_ranking_enabled"
-
-    const val KEY_CHART_TIME_MOMENTUM_STREAK = "chart_time_momentum_streak_enabled"
-
     const val KEY_CHART_TASK_MODULE = "chart_task_module_enabled"
 
     const val KEY_CHART_HABIT_MODULE = "chart_habit_module_enabled"
@@ -116,22 +98,6 @@ object AppPreferenceKeys {
     const val KEY_CHART_JOURNAL_MODULE = "chart_journal_module_enabled"
 
     const val KEY_CHART_NOTE_MODULE = "chart_note_module_enabled"
-
-    const val KEY_CHART_AVERAGE_DAILY_TIME = "chart_average_daily_time_enabled"
-
-    const val KEY_CHART_DIM_SPLIT = "chart_dim_split_enabled"
-
-    const val KEY_CHART_DIM_TREND = "chart_dim_trend_enabled"
-
-    const val KEY_CHART_DAILY_TIMELINE = "chart_daily_timeline_enabled"
-
-    const val KEY_CHART_WEEKLY_PATTERN = "chart_weekly_pattern_enabled"
-
-    const val KEY_CHART_DAILY_RHYTHM = "chart_daily_rhythm_enabled"
-
-    const val KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY = "chart_weekly_pattern_excl_empty"
-
-    const val KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY = "chart_daily_rhythm_excl_empty"
 
     /**
      * Every chart-visibility row, so a caller holding a key can validate it.
@@ -142,26 +108,9 @@ object AppPreferenceKeys {
         setOf(
             KEY_CHART_TIME_MODULE,
             KEY_CHART_TIME_OVERALL_SNAPSHOT,
-            KEY_CHART_TIME_EXECUTION_DETAILS,
-            KEY_CHART_TIME_SCORE_CARDS,
-            KEY_CHART_TIME_OVERALL_SCORE_CARD,
-            KEY_CHART_TIME_DIM_SCORE_CARDS,
-            KEY_CHART_TIME_LINE_GRAPHS,
-            KEY_CHART_TIME_DAILY_SCORE_TREND,
-            KEY_CHART_TIME_PROGRESS_TREND,
-            KEY_CHART_TIME_HISTORICAL_RANKING,
-            KEY_CHART_TIME_MOMENTUM_STREAK,
             KEY_CHART_TASK_MODULE,
             KEY_CHART_HABIT_MODULE,
             KEY_CHART_JOURNAL_MODULE,
             KEY_CHART_NOTE_MODULE,
-            KEY_CHART_AVERAGE_DAILY_TIME,
-            KEY_CHART_DIM_SPLIT,
-            KEY_CHART_DIM_TREND,
-            KEY_CHART_DAILY_TIMELINE,
-            KEY_CHART_WEEKLY_PATTERN,
-            KEY_CHART_DAILY_RHYTHM,
-            KEY_CHART_WEEKLY_PATTERN_EXCL_EMPTY,
-            KEY_CHART_DAILY_RHYTHM_EXCL_EMPTY,
         )
 }

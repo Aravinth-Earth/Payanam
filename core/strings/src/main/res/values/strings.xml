@@ -496,6 +496,11 @@
     <string name="loc_lens_time_day_score_line">Day score: %1$s</string>
     <string name="loc_lens_time_no_history">No time history found for this selection.</string>
     <string name="loc_lens_time_overall_label">Time Overall</string>
+    <string name="loc_lens_time_overview_by_day">By day</string>
+    <string name="loc_lens_time_overview_by_time_of_day">By time of day</string>
+    <string name="loc_lens_time_overview_other">Other</string>
+    <string name="loc_lens_time_overview_show_all">Show all %1$d</string>
+    <string name="loc_lens_time_overview_show_less">Show less</string>
     <string name="loc_lens_time_planned_breakdown">Planned split</string>
     <string name="loc_lens_time_planned_habits">Habit planned</string>
     <string name="loc_lens_time_planned_tasks">Task planned</string>

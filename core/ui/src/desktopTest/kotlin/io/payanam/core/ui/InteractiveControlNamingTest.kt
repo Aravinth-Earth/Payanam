@@ -25,7 +25,7 @@ import org.junit.Test
  *
  * TWO LAYERS, BECAUSE NEITHER SUBSUMES THE OTHER.
  *
- * LAYER 1 - THE RENDERED SWEEP ([everyInteractiveNodeIsNamed]). Fourteen shared screens that this module's own
+ * LAYER 1 - THE RENDERED SWEEP ([everyInteractiveNodeIsNamed]). Thirteen shared screens that this module's own
  * `desktopTest` tree already has working fixtures for are rendered for real on the JVM target, and every
  * interactive node in the MERGED tree must carry a name. This is the only layer that can see a description
  * that was never written, because the absence of one is exactly what it measures. It covers only what it
@@ -61,7 +61,7 @@ import org.junit.Test
  *
  * THE NAMED-CONTROL PROOF, CONCRETELY, FOR THE CONTROL THE LAST COMMITT FIXED. Take the biometric passphrase
  * reveal toggle, at commonMain/.../settings/SettingsDatabaseSecuritySection.kt:305-310. Its screen IS swept
- * (case 11), so its protection is Layer 1 as well. `SettingsDatabaseSecuritySection` currently has NO
+ * (case 10), so its protection is Layer 1 as well. `SettingsDatabaseSecuritySection` currently has NO
  * null-description site at all, so it does not appear in [recordedSiteCounts] - and that is exactly what
  * makes the revert fail: putting `contentDescription = null` back on line 305 introduces a declaration key
  * that the inventory has no record of, which is the first branch of [`no null-description icon escapes the recorded set`].
@@ -84,25 +84,24 @@ import org.junit.Test
  *                                        semantics description a previous commit added.
  *   4. [DataManagementSettingsSection]  6 action buttons (export, import, uHabits, map habits, update
  *                                        passphrase, delete all).
- *   5. [DimensionSplitSection]          1 window chip + 2 shift arrows.
- *   6. [OnboardingIntroScreen]           1 action button + 1 skip button, on the first slide.
- *   7. [NotesScreen]                    1 add-note FAB + 1 search field + the filter-chip row + note rows.
- *   8. [TimeCalendarView]               the 2 clickable timeline blocks (entry + past occurrence).
- *   9. [SettingsAutoBackupSection]      the enable toggle, and - enabled - the run-now button, the interval
+ *   5. [OnboardingIntroScreen]           1 action button + 1 skip button, on the first slide.
+ *   6. [NotesScreen]                    1 add-note FAB + 1 search field + the filter-chip row + note rows.
+ *   7. [TimeCalendarView]               the 2 clickable timeline blocks (entry + past occurrence).
+ *   8. [SettingsAutoBackupSection]      the enable toggle, and - enabled - the run-now button, the interval
  *                                        menu anchor and the rotation toggle. The two switches were the
  *                                        last NAMELESS controls in the section; both are now named from
  *                                        their own visible titles.
- *  10. [SettingsAutoTrackingSection]    the global toggle and one per-dimension toggle, named by the
+ *   9. [SettingsAutoTrackingSection]    the global toggle and one per-dimension toggle, named by the
  *                                        dimension label each row already draws.
- *  11. [SettingsDatabaseSecuritySection] the unlock-timeout menu anchor and the biometric switch, on the
+ *  10. [SettingsDatabaseSecuritySection] the unlock-timeout menu anchor and the biometric switch, on the
  *                                        fixture's AVAILABLE sensor - the state in which that switch is drawn
  *                                        at all, since a platform with no sensor renders no biometric row.
- *  12. [SettingsScreenContent]          the whole screen as [SettingsScreenActions]' defaults draw it: the
+ *  11. [SettingsScreenContent]          the whole screen as [SettingsScreenActions]' defaults draw it: the
  *                                        card headers (each a `Row.clickable`, which merges descendants and so
  *                                        takes its name from the title beside it) plus every row the open
  *                                        card reaches. This is where the nameless debug `Switch` used to be.
  *                                        See the NOT COVERED entry below for what this state does not reach.
- *  13. [ImportEncryptedDbPassphraseDialog] the passphrase gate in BOTH its states - idle and verifying -
+ *  12. [ImportEncryptedDbPassphraseDialog] the passphrase gate in BOTH its states - idle and verifying -
  *                                        because the confirming button is nameless in exactly the verifying
  *                                        one, and a disabled control is still interactive to a screen reader.
  *
@@ -130,7 +129,7 @@ import org.junit.Test
  *  - Any control that is only interactive in a state no fixture here can reach (a dialog's staged-import
  *    sheet, a busy button) - NOT SWEPT: reaching that state needs a platform seam (a real file picker, an
  *    encrypting export) that no desktop fixture can supply. The ONE such state this file used to exclude -
- *    the passphrase gate's verifying spinner - is now swept by case 13, because it turned out to be reachable
+ *    the passphrase gate's verifying spinner - is now swept by case 12, because it turned out to be reachable
  *    after all: `isVerifying` is a plain parameter, not a platform effect.
  *  - The Android and desktop APP modules' own composables - OUT OF SCOPE: this is the shared module's net, and
  *    `:app` and `:desktop` have their own trees.
@@ -152,9 +151,8 @@ import org.junit.Test
  * `isLoading = false`, without which every settings section draws only a "loading preferences" line and this
  * sweep would cover nothing), the settings UI state from `SettingsDataManagementSectionsTest.state`, the
  * timeline preferences from `TimeEntryBlockSemanticsTest.preferences`, the notes repositories from
- * `NotesScreenTest`'s fakes, and the split state from `DimensionSplitSectionSemanticsTest.render`. Inventing
- * state here would make this a test of the fixture rather than of the screen - the trap
- * `SettingsScreenTest`'s own KDoc calls out.
+ * `NotesScreenTest`'s fakes. Inventing state here would make this a test of the fixture rather than of
+ * the screen - the trap `SettingsScreenTest`'s own KDoc calls out.
  */
 class InteractiveControlNamingTest {
     @get:Rule
@@ -166,7 +164,7 @@ class InteractiveControlNamingTest {
 
     @Test
     fun `everyInteractiveNodeIsNamed`() {
-        // ONE loop over the shared fixtures rather than fourteen copies of the same three lines: the sweep
+        // ONE loop over the shared fixtures rather than thirteen copies of the same three lines: the sweep
         // renders each screen, lets it settle, and asserts the floor plus the name of every control. The
         // fixtures, their fakes and the reach steps that put three of them into the state they are measured
         // in all live in SharedScreenFixtures.kt, so the font-scale readability sweep measures the SAME

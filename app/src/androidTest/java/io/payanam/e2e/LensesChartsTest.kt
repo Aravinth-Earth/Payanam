@@ -18,21 +18,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Lenses insights that only render with DATA: the Time module's average-daily section and the
+ * The Lenses insights that only render with DATA: the Time module's overview card and the
  * habit-score matrix's metric dropdown.
  *
  * **What was uncovered.** [LensesDataTest] seeds one task and exercises the Tasks module card and the
- * matrix ROW drill-in. It never drives the Time module's charts (which need a tracked time entry) or the
- * matrix's METRIC selector (which needs a habit for the matrix to render at all). A chart section that
- * never renders, or a metric dropdown that never writes its selection, would look identical to a working
- * Lenses screen.
+ * matrix ROW drill-in. It never drives the Time module's overview card (which needs a tracked time
+ * entry) or the matrix's METRIC selector (which needs a habit for the matrix to render at all). A card
+ * that never renders, or a metric dropdown that never writes its selection, would look identical to a
+ * working Lenses screen.
  *
  * **The journey.** Seed a tracked time entry and a recurring habit through the UI, open Lenses, assert the
- * Time module's "Average daily time" section renders, then open the matrix's metric dropdown and choose a
- * different metric.
+ * Time module's overview card renders, then open the matrix's metric dropdown and choose a different
+ * metric.
  *
- * Every label is the app's own copy via [E2eLabels]; the titles typed are data. Sections gated by a
- * chart-visibility preference are asserted only when present, and the step says so otherwise.
+ * Every label is the app's own copy via [E2eLabels]; the titles typed are data.
  */
 @RunWith(AndroidJUnit4::class)
 class LensesChartsTest {
@@ -62,7 +61,7 @@ class LensesChartsTest {
         assertLensesDestination()
         h.capture("lenses-charts")
 
-        timeAverageDailySection()
+        timeOverviewCard()
         scoreMetricDropdown()
         h.log("lenses-charts=done")
     }
@@ -133,14 +132,14 @@ class LensesChartsTest {
         h.log("seed=habit")
     }
 
-    /** The Time module's average-daily section renders when the chart flag is on. */
-    private fun timeAverageDailySection() {
-        if (!h.find(l.ui.locLensTimeAverageDailyTitle)) {
-            h.log("averageDaily=absent (chart flag off) — skipping")
-            return
+    /** The Time module's overview card renders over the seeded time entry. */
+    private fun timeOverviewCard() {
+        rule.waitUntil(CARD_WAIT_MS) { h.existsTag(TIME_OVERVIEW_TAG) }
+        check(h.existsTag(TIME_OVERVIEW_TAG)) {
+            "the Time module overview card did not render\n${h.diagnose(l.lensTimeOverviewByDay)}"
         }
-        h.assertVisible(l.ui.locLensTimeAverageDailyTitle)
-        h.log("averageDaily=visible")
+        h.assertVisible(l.lensTimeOverviewByDay)
+        h.log("timeOverview=visible")
     }
 
     /**
@@ -163,6 +162,12 @@ class LensesChartsTest {
     }
 
     private companion object {
+        /** The overview section root testTag, mirrored from the shared section. */
+        const val TIME_OVERVIEW_TAG = "lenses_time_overview"
+
+        /** How long the Lenses card state may take to publish. */
+        const val CARD_WAIT_MS = 30_000L
+
         /** The time-entry modal's confirm button testTag. */
         const val MODAL_CONFIRM_TAG = "edit_time_entry_confirm_button"
 

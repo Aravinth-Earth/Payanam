@@ -104,16 +104,13 @@ internal fun LensesTimeInsightsScreen(
     val strings = LocalUiStrings.current
     val logger = remember { AppLogger.current }
     val history = uiState.timeModuleHistorySummary
-    val appPrefs = LocalAppPreferences.current
-    val scoreCardsEnabled = appPrefs.chartTimeScoreCardsEnabled
-    val scoreCardsVisible = scoreCardsEnabled && (appPrefs.chartTimeOverallScoreCardEnabled || appPrefs.chartTimeDimensionScoreCardsEnabled)
-    val lineGraphsEnabled = appPrefs.chartTimeLineGraphsEnabled
-    val dailyScoreTrendEnabled = lineGraphsEnabled && appPrefs.chartTimeDailyScoreTrendEnabled
-    val progressTrendEnabled = lineGraphsEnabled && appPrefs.chartTimeProgressTrendEnabled
-    val historicalRankingEnabled = lineGraphsEnabled && appPrefs.chartTimeHistoricalRankingEnabled
-    val momentumStreakEnabled = lineGraphsEnabled && appPrefs.chartTimeMomentumStreakEnabled
-    val visibleLineGraphs = dailyScoreTrendEnabled || progressTrendEnabled || historicalRankingEnabled || momentumStreakEnabled
-    val hasVisibleCharts = scoreCardsVisible || visibleLineGraphs
+    val scoreCardsVisible = false
+    val dailyScoreTrendEnabled = false
+    val progressTrendEnabled = false
+    val historicalRankingEnabled = false
+    val momentumStreakEnabled = false
+    val visibleLineGraphs = false
+    val hasVisibleCharts = false
     LaunchedEffect(history?.currentDayKey, history?.totalDays) {
         logger.d(
             "LensesTimeInsightsScreen",
