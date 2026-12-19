@@ -102,7 +102,7 @@ object HabitImpactPreview {
                     .groupBy { it.dimensionId }
                     .mapValues { (_, rows) -> MetricBaseline.fromDimensionRows(rows).prevAvg ?: 0.0 }
             val dimAvgDeltas =
-                syntheticDimAvg.mapValues { (dim, avg) -> avg - (baselineDimAvg[dim] ?: avg) }
+                syntheticDimAvg.mapValues { (dim, avg) -> avg - (baselineDimAvg[dim] ?: 0.0) }
             val syntheticDay = ScoreRollupCompute.buildDayMetrics(syntheticDim, dimWeights)
             val l3Delta = (syntheticDay.lastOrNull { it.dayKey == todayKey }?.dayScore ?: baselineDayToday) - baselineDayToday
             val l3RunningAvgDelta = (MetricBaseline.fromDayRows(syntheticDay).prevAvg ?: 0.0) - baselineDayAvg

@@ -169,6 +169,7 @@ class HabitImpactPreviewTest {
         assertThat(delta.l1Score).isEqualTo(1.0)
         assertThat(delta.dimensionDeltas).containsExactly("d1", 1.0)
         assertThat(delta.l2Delta).isEqualTo(1.0)
+        assertThat(delta.l2RunningAvgDelta).isEqualTo(1.0)
         assertThat(delta.l1RunningAvgDelta).isEqualTo(1.0)
     }
 

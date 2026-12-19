@@ -45,7 +45,10 @@ class TasksViewModelImpactTest {
             if (loaderFails) throw IllegalStateException("weights unavailable")
             val ids = habits.map { it.id }.toSet()
             ImpactPreviewData(
-                occurrencesByHabit = taskOccurrenceRepository.occurrences.value.filter { it.taskId in ids }.groupBy { it.taskId },
+                occurrencesByHabit =
+                    taskOccurrenceRepository.occurrences.value
+                        .filter { it.taskId in ids }
+                        .groupBy { it.taskId },
                 dimensionWeights = weights,
             )
         },
@@ -111,18 +114,30 @@ class TasksViewModelImpactTest {
 
             // Impact off: the selection is retained but must not narrow the list.
             viewModel.setImpactDimensionIds(setOf("d1"))
-            assertThat(viewModel.uiState.value.visibleHabitRows.map { it.id }).containsExactly("h1", "h2")
+            assertThat(
+                viewModel.uiState.value.visibleHabitRows
+                    .map { it.id },
+            ).containsExactly("h1", "h2")
 
             viewModel.setImpactEnabled(true)
             advanceUntilIdle()
-            assertThat(viewModel.uiState.value.visibleHabitRows.map { it.task.dimensionId }).containsExactly("d1")
+            assertThat(
+                viewModel.uiState.value.visibleHabitRows
+                    .map { it.task.dimensionId },
+            ).containsExactly("d1")
             assertThat(viewModel.impactState.value.selectedDimensionIds).containsExactly("d1")
 
             viewModel.setImpactEnabled(false)
-            assertThat(viewModel.uiState.value.visibleHabitRows.map { it.id }).containsExactly("h1", "h2")
+            assertThat(
+                viewModel.uiState.value.visibleHabitRows
+                    .map { it.id },
+            ).containsExactly("h1", "h2")
 
             viewModel.setImpactDimensionIds(emptySet())
-            assertThat(viewModel.uiState.value.visibleHabitRows.map { it.id }).containsExactly("h1", "h2")
+            assertThat(
+                viewModel.uiState.value.visibleHabitRows
+                    .map { it.id },
+            ).containsExactly("h1", "h2")
         }
 
     @Test
@@ -135,17 +150,31 @@ class TasksViewModelImpactTest {
             // Impact off: logging leaves the stored forecast untouched, however stale.
             viewModel.updateCheckmark("h2", TASKS_TEST_DAY, CheckmarkStatus.COMPLETED, "")
             advanceUntilIdle()
-            assertThat(viewModel.impactState.value.impactByHabit.getValue("h2").l1Delta).isEqualTo(1.0)
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h2")
+                    .l1Delta,
+            ).isEqualTo(1.0)
 
             // Enabling re-runs the forecast from the logged occurrences: h2 is now neutral.
             viewModel.setImpactEnabled(true)
             advanceUntilIdle()
-            assertThat(viewModel.impactState.value.impactByHabit.getValue("h2").l1Delta).isEqualTo(0.0)
-            assertThat(viewModel.impactState.value.impactByHabit.getValue("h1").l1Delta).isEqualTo(1.0)
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h2")
+                    .l1Delta,
+            ).isEqualTo(0.0)
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h1")
+                    .l1Delta,
+            ).isEqualTo(1.0)
 
             viewModel.updateCheckmark("h1", TASKS_TEST_DAY, CheckmarkStatus.COMPLETED, "")
             advanceUntilIdle()
-            val h1 = viewModel.impactState.value.impactByHabit.getValue("h1")
+            val h1 =
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h1")
             assertThat(h1.l1Delta).isEqualTo(0.0)
             assertThat(h1.l1RunningAvgDelta).isEqualTo(0.0)
             assertThat(h1.l2Delta).isEqualTo(0.0)
@@ -163,15 +192,52 @@ class TasksViewModelImpactTest {
 
             viewModel.setImpactDeltaLevel(ImpactDeltaLevel.L2)
             assertThat(viewModel.impactState.value.deltaLevel).isEqualTo(ImpactDeltaLevel.L2)
-            val h1 = viewModel.impactState.value.impactByHabit.getValue("h1")
-            assertThat(h1.l2Delta).isGreaterThan(viewModel.impactState.value.impactByHabit.getValue("h2").l2Delta)
-            assertThat(h1.deltaFor(ImpactDeltaLevel.L1)).isEqualTo(h1.l1Delta)
-            assertThat(h1.deltaFor(ImpactDeltaLevel.L3)).isEqualTo(h1.l3Delta)
+            val h1 =
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h1")
+            assertThat(h1.l2Delta).isGreaterThan(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h2")
+                    .l2Delta,
+            )
+            assertThat(h1.deltaFor(ImpactDeltaLevel.L1)).isEqualTo(h1.l1RunningAvgDelta)
+            assertThat(h1.deltaFor(ImpactDeltaLevel.L3)).isEqualTo(h1.l3RunningAvgDelta)
 
             viewModel.setHabitSortOption(HabitSortOption.IMPACT_L2_DESC)
-            assertThat(viewModel.uiState.value.recurringTasks.map { it.id }).containsExactly("h1", "h2")
+            assertThat(
+                viewModel.uiState.value.recurringTasks
+                    .map { it.id },
+            ).containsExactly("h1", "h2")
             viewModel.setHabitSortOption(HabitSortOption.IMPACT_L1_DESC)
             viewModel.setHabitSortOption(HabitSortOption.IMPACT_L3_DESC)
+        }
+
+    @Test
+    fun `impact sort re-orders after logging a habit`() =
+        runTest(testDispatcher) {
+            seedTwoHabits()
+            viewModel = createViewModel()
+            advanceUntilIdle()
+            viewModel.setImpactEnabled(true)
+            advanceUntilIdle()
+            viewModel.setHabitSortOption(HabitSortOption.IMPACT_L3_DESC)
+            assertThat(
+                viewModel.uiState.value.recurringTasks
+                    .map { it.id },
+            ).containsExactly("h1", "h2")
+
+            viewModel.updateCheckmark("h1", TASKS_TEST_DAY, CheckmarkStatus.COMPLETED, "")
+            advanceUntilIdle()
+
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h1")
+                    .deltaFor(ImpactDeltaLevel.L3),
+            ).isEqualTo(0.0)
+            assertThat(
+                viewModel.uiState.value.recurringTasks
+                    .map { it.id },
+            ).containsExactly("h2", "h1")
         }
 
     @Test
@@ -193,5 +259,53 @@ class TasksViewModelImpactTest {
             advanceUntilIdle()
 
             assertThat(viewModel.impactState.value.impactByHabit).isEmpty()
+        }
+
+    @Test
+    fun `history older than the lookback keeps the full-history running average`() =
+        runTest(testDispatcher) {
+            // The real store answers last-N-days reads with a window; the fake must too,
+            // otherwise a partial override would look harmless in this test.
+            taskOccurrenceRepository.honorLookbackWindow = true
+            taskRepository.tasks.value = listOf(habit("h1", dimensionId = "d1"), habit("h2", dimensionId = "d2"))
+            taskOccurrenceRepository.occurrences.value =
+                (1..100).flatMap { day ->
+                    listOf(
+                        occurrence("h1", TASKS_TEST_DAY.minusDays(day.toLong()), "missed"),
+                        occurrence("h2", TASKS_TEST_DAY.minusDays(day.toLong()), "missed"),
+                    )
+                }
+            weights = mapOf("d1" to 1.0, "d2" to 1.0)
+
+            viewModel = createViewModel()
+            advanceUntilIdle()
+
+            // Baseline starts at the earliest occurrence, not 30 days back: 1 completed / 101 days.
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h1")
+                    .l1RunningAvgDelta,
+            ).isWithin(1e-9)
+                .of(1.0 / 101.0)
+
+            viewModel.setImpactEnabled(true)
+            advanceUntilIdle()
+            viewModel.updateCheckmark("h2", TASKS_TEST_DAY, CheckmarkStatus.MISSED, "")
+            advanceUntilIdle()
+
+            // The mutation refresh reloads full history for every habit; a 30-day override
+            // slice would report 1/31 here instead.
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h2")
+                    .l1RunningAvgDelta,
+            ).isWithin(1e-9)
+                .of(1.0 / 101.0)
+            assertThat(
+                viewModel.impactState.value.impactByHabit
+                    .getValue("h1")
+                    .l1RunningAvgDelta,
+            ).isWithin(1e-9)
+                .of(1.0 / 101.0)
         }
 }

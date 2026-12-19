@@ -80,20 +80,19 @@ internal fun sortHabits(
     }
 }
 
-/** Delta used by an impact sort or badge at [level]. */
+/** Running-average delta used by an impact sort or badge at [level], matching the Impact card. */
 internal fun HabitImpactDelta.deltaFor(level: ImpactDeltaLevel): Double =
     when (level) {
-        ImpactDeltaLevel.L1 -> l1Delta
-        ImpactDeltaLevel.L2 -> l2Delta
-        ImpactDeltaLevel.L3 -> l3Delta
+        ImpactDeltaLevel.L1 -> l1RunningAvgDelta
+        ImpactDeltaLevel.L2 -> l2RunningAvgDelta
+        ImpactDeltaLevel.L3 -> l3RunningAvgDelta
     }
 
 /** Narrows the habit list to the selected dimensions; an empty selection keeps everything. */
 internal fun filterHabitsByDimension(
     habits: List<Task>,
     selectedDimensionIds: Set<String>,
-): List<Task> =
-    if (selectedDimensionIds.isEmpty()) habits else habits.filter { it.dimensionId in selectedDimensionIds }
+): List<Task> = if (selectedDimensionIds.isEmpty()) habits else habits.filter { it.dimensionId in selectedDimensionIds }
 
 internal fun filterAndSortTasks(
     tasks: List<Task>,
@@ -191,8 +190,8 @@ private fun filterTasks(
     tasks: List<Task>,
     filter: TaskFilter,
     today: LocalDate = LocalDate.now(),
-): List<Task> {
-    return when (filter) {
+): List<Task> =
+    when (filter) {
         TaskFilter.ALL -> {
             tasks
         }
@@ -236,7 +235,6 @@ private fun filterTasks(
             tasks.filter { it.status == "completed" || it.status == "archived" }
         }
     }
-}
 
 private fun sortTasks(
     tasks: List<Task>,

@@ -36,6 +36,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -533,8 +535,7 @@ class TasksViewModel(
                                         "Failed to read latest habit metrics; scores fall back to unknown",
                                         failure,
                                     )
-                                }
-                                .getOrDefault(emptyMap())
+                                }.getOrDefault(emptyMap())
                         val occurrencesMap =
                             if (taskIds.isNotEmpty()) {
                                 tracer.incrementQuery(screen = "habits", source = "getOccurrencesForTasksInLastNDays")
@@ -558,7 +559,7 @@ class TasksViewModel(
                                 today = today,
                                 fetchFullHistory = { taskOccurrenceRepository.getOccurrencesByTaskId(it.id) },
                             )
-                        refreshImpactPreview(recurringSource, occurrencesMap, today)
+                        refreshImpactPreview(recurringSource, today)
                         tracer.markEvent(
                             screen = "habits",
                             event = "checkmark_payload_prepared",
@@ -693,7 +694,6 @@ class TasksViewModel(
     /** Recomputes the synthetic-completion forecast for the habits in the current list. */
     private suspend fun refreshImpactPreview(
         habits: List<Task>,
-        occurrencesMap: Map<String, List<TaskOccurrence>>,
         today: LocalDate,
     ) {
         val recurring = habits.filter { it.recurrenceEnabled }
@@ -701,30 +701,45 @@ class TasksViewModel(
             _impactState.update { it.copy(impactByHabit = emptyMap()) }
             return
         }
+        // The loader reads full, fresh history: a DB write has already committed before a
+        // refresh, so a caller-supplied slice must never replace it (it would truncate the
+        // baseline's first due day).
         val data =
             runCatching { impactDataLoader(recurring, today) }
                 .onFailure { failure ->
+                    if (failure is CancellationException) throw failure
                     logger.e("TasksViewModel.refreshImpactPreview", "Failed to load impact inputs", failure)
-                }
-                .getOrElse { ImpactPreviewData(occurrencesByHabit = occurrencesMap) }
-        // A caller that just mutated a habit passes that habit's current occurrence rows.
-        // They are authoritative for that habit and must win over the loader's snapshot,
-        // otherwise the preview adds a synthetic completed-today occurrence on top of an
-        // already-completed habit and still reports a lift.
-        val occurrencesByHabit =
-            if (occurrencesMap.isEmpty()) {
-                data.occurrencesByHabit
-            } else {
-                data.occurrencesByHabit + occurrencesMap
-            }
+                }.getOrElse { ImpactPreviewData() }
         val preview =
             HabitImpactPreview.preview(
                 habits = recurring.map { it.toImpactEntity() },
-                occurrencesByHabit = occurrencesByHabit.mapValues { (_, rows) -> rows.map { it.toImpactEntity() } },
+                occurrencesByHabit = data.occurrencesByHabit.mapValues { (_, rows) -> rows.map { it.toImpactEntity() } },
                 dimWeights = data.dimensionWeights,
                 today = today,
             )
+        currentCoroutineContext().ensureActive()
         _impactState.update { it.copy(impactByHabit = preview) }
+        // Impact sorts read the deltas just refreshed, so re-apply the order before rows are shaped.
+        val sortOption = _uiState.value.habitSortOption
+        if (sortOption == HabitSortOption.IMPACT_L1_DESC ||
+            sortOption == HabitSortOption.IMPACT_L2_DESC ||
+            sortOption == HabitSortOption.IMPACT_L3_DESC
+        ) {
+            _uiState.update { state ->
+                state
+                    .copy(
+                        recurringTasks =
+                            sortHabits(
+                                habits = state.recurringTasks,
+                                option = sortOption,
+                                taskCheckmarks = state.taskCheckmarks,
+                                todayStatusByTaskId = state.todayHabitStatusByTaskId,
+                                latestL1ByHabit = state.latestL1ByHabit,
+                                impactByHabit = preview,
+                            ),
+                    ).applyVisibilityRows()
+            }
+        }
     }
 
     private fun Task.toImpactEntity(): TaskEntity =
@@ -753,21 +768,10 @@ class TasksViewModel(
         _uiState.update { it.applyVisibilityRows() }
         if (enabled) {
             scope.launch {
-                val habits = _uiState.value.recurringTasks
-                // Reload the occurrences instead of passing an empty map: a habit logged
-                // while impact was off must still read as completed today.
-                val occurrencesMap =
-                    if (habits.isEmpty()) {
-                        emptyMap()
-                    } else {
-                        taskOccurrenceRepository.getOccurrencesForTasksInLastNDays(
-                            habits.map { it.id },
-                            HABIT_OCCURRENCE_LOOKBACK_DAYS,
-                        )
-                    }
+                // The loader re-reads full history, so a habit logged while impact was
+                // off still reads as completed today.
                 refreshImpactPreview(
-                    habits = habits,
-                    occurrencesMap = occurrencesMap,
+                    habits = _uiState.value.recurringTasks,
                     today = LocalDate.now(),
                 )
             }
@@ -1046,8 +1050,7 @@ class TasksViewModel(
                             "Failed to read latest habit metrics; keeping the current values",
                             failure,
                         )
-                    }
-                    .getOrDefault(fallbackL1)
+                    }.getOrDefault(fallbackL1)
             // E1: recompute the due-today flag after every mark — a FREQUENCY
             // habit whose quota just became satisfied is no longer due.
             val task = _uiState.value.recurringTasks.find { it.id == taskId }
@@ -1063,10 +1066,10 @@ class TasksViewModel(
                     _uiState.value.dueTodayByTaskId[taskId] ?: true
                 }
             // Keep the forecast in step with the just-logged occurrence; in-memory only, no writes.
+            // The loader re-reads full history, so no per-habit override is needed here.
             if (_impactState.value.impactEnabled) {
                 refreshImpactPreview(
                     habits = _uiState.value.recurringTasks,
-                    occurrencesMap = mapOf(taskId to occurrences),
                     today = today,
                 )
             }
@@ -1138,13 +1141,11 @@ class TasksViewModel(
                             "Failed to read latest habit metrics; scores fall back to unknown",
                             failure,
                         )
-                    }
-                    .getOrDefault(emptyMap())
+                    }.getOrDefault(emptyMap())
             // Refresh the in-memory forecast from the mutated list; the loader re-reads, nothing is written.
             if (_impactState.value.impactEnabled) {
                 refreshImpactPreview(
                     habits = recurring,
-                    occurrencesMap = emptyMap(),
                     today = LocalDate.now(),
                 )
             }
@@ -1678,13 +1679,22 @@ fun tasksViewModel(scope: CoroutineScope = CoroutineScope(SupervisorJob() + Disp
         scoreWindowRepository = LocalDataLayer.current.scoreWindows,
         scoreChangeStream = LocalDataLayer.current.scoreChanges,
         tracer = LocalDataLayer.current.tracer,
-        impactDataLoader = { habits, today ->
-            val taskIds = habits.filter { it.recurrenceEnabled }.map { it.id }
+        impactDataLoader = { habits, _ ->
+            // Full history per habit: the preview's baseline starts at the earliest
+            // occurrence, so a lookback slice would misprice habits older than it.
             val occurrences =
-                LocalDataLayer.current.taskOccurrences.getOccurrencesForTasksInLastNDays(taskIds, HABIT_OCCURRENCE_LOOKBACK_DAYS)
+                habits
+                    .filter { it.recurrenceEnabled }
+                    .associate { habit ->
+                        habit.id to LocalDataLayer.current.taskOccurrences.getOccurrencesByTaskId(habit.id)
+                    }
             ImpactPreviewData(
                 occurrencesByHabit = occurrences,
-                dimensionWeights = LocalDataLayer.current.scoringConfig.getConfig().dimensionWeightsById,
+                dimensionWeights =
+                    LocalDataLayer.current.lifeDimensions
+                        .observeAllDimensions()
+                        .first()
+                        .associate { it.id to it.weight },
             )
         },
         scope = scope,
