@@ -46,6 +46,9 @@ enum class HabitSortOption(
     BY_DUE_TIME_REVERSE("by_due_time_reverse"),
     SCORE_HIGH_LOW("score_high_low"),
     SCORE_LOW_HIGH("score_low_high"),
+    IMPACT_L1_DESC("impact_l1_desc"),
+    IMPACT_L2_DESC("impact_l2_desc"),
+    IMPACT_L3_DESC("impact_l3_desc"),
     ;
 
     companion object {
@@ -91,6 +94,18 @@ enum class HabitSortOption(
 
     /** All simplified options are always visible regardless of scoring flag. */
     fun legacyCategory(): Boolean = true
+}
+
+/** Roll-up level whose synthetic-completion delta drives an impact sort or badge. */
+enum class ImpactDeltaLevel {
+    /** Per-habit L1 lift. */
+    L1,
+
+    /** Per-dimension L2 lift, weighted by dimension importance. */
+    L2,
+
+    /** Aggregated L3 day lift. */
+    L3,
 }
 
 val TaskSortOption.displayName: String

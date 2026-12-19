@@ -351,6 +351,9 @@ internal class FakeTaskRepository : TaskRepository {
 internal class FakeTaskOccurrenceRepository : TaskOccurrenceRepository {
     val occurrences = MutableStateFlow<List<TaskOccurrence>>(emptyList())
 
+    /** When on, the last-N-days reads drop rows older than the window, like the real store. */
+    var honorLookbackWindow = false
+
     /** When on, a date read waits for [releaseOccurrences] instead of emitting - as a slow store would. */
     var holdOccurrences = false
     private val released = MutableStateFlow(false)
@@ -383,10 +386,11 @@ internal class FakeTaskOccurrenceRepository : TaskOccurrenceRepository {
         taskId: String,
         days: Int,
     ): List<TaskOccurrence> =
-        occurrences.value.filter {
-            it.taskId ==
-                taskId
-        }
+        occurrences.value
+            .filter {
+                it.taskId ==
+                    taskId
+            }.withinLastNDays(days)
 
     override suspend fun getOccurrencesForTasksInLastNDays(
         taskIds: List<String>,
@@ -397,7 +401,14 @@ internal class FakeTaskOccurrenceRepository : TaskOccurrenceRepository {
             .filter {
                 it.taskId in
                     taskIds
-            }.groupBy { it.taskId }
+            }.withinLastNDays(days)
+            .groupBy { it.taskId }
+    }
+
+    private fun List<TaskOccurrence>.withinLastNDays(days: Int): List<TaskOccurrence> {
+        if (!honorLookbackWindow) return this
+        val cutoff = LocalDate.now().minusDays((days - 1).toLong())
+        return filter { LocalDate.parse(it.occurrenceDate.take(10)) >= cutoff }
     }
 
     override suspend fun getOccurrenceForDate(

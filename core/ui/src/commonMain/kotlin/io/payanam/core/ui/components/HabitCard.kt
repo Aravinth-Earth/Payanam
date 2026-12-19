@@ -33,10 +33,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -45,18 +45,25 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.payanam.core.ui.model.DimensionIconCatalog
+import io.payanam.core.ui.preferences.LocalAppPreferences
 import io.payanam.core.ui.preferences.colorForDimensionId
+import io.payanam.core.ui.preferences.labelForDimensionId
 import io.payanam.core.ui.text.LocalUiStrings
-import io.payanam.core.ui.text.UiStrings
+import io.payanam.core.ui.text.formatArgs
 import io.payanam.core.ui.theme.scoreColor
 import io.payanam.core.ui.theme.scoreTextColor
+import io.payanam.domain.model.HabitL1Summary
 import io.payanam.domain.model.Task
 import io.payanam.presentation.tasks.CheckmarkStatus
 import io.payanam.presentation.tasks.DayCheckmark
+import io.payanam.presentation.tasks.ImpactDeltaLevel
+import io.payanam.scoring.HabitImpactDelta
 import io.payanam.shared.logging.AppLogger
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -489,3 +496,320 @@ fun DayHeaderRow(
         }
     }
 }
+
+/** Five decimals through the shared `%f` renderer; UiStringsFormat's fixedDecimals is file-private. */
+private fun impactDecimal(value: Double): String = "%.5f".formatArgs(value)
+
+/** Signed five-decimal delta; zero stays unsigned so a neutral delta reads as no change. */
+private fun impactDeltaText(value: Double): String = if (value > 0.0) "+${impactDecimal(value)}" else impactDecimal(value)
+
+/**
+ * Compact Impact row: dimension icon, title with the running-average readout and
+ * state pill, a dimension and cadence meta line, and boost chips only when pending.
+ */
+@Composable
+fun ImpactHabitCard(
+    task: Task,
+    l1: HabitL1Summary?,
+    impact: HabitImpactDelta?,
+    deltaLevel: ImpactDeltaLevel,
+    impactEnabled: Boolean,
+    todayStatus: CheckmarkStatus,
+    onCardClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pending = todayStatus == CheckmarkStatus.PENDING
+    val mutedStatus =
+        todayStatus == CheckmarkStatus.SKIPPED ||
+            todayStatus == CheckmarkStatus.MISSED ||
+            todayStatus == CheckmarkStatus.UNKNOWN
+
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                .clickable(onClick = onCardClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .alpha(if (mutedStatus) 0.75f else 1f),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            task.dimensionId?.let { dimensionId ->
+                val tint = getLifeDimensionColor(dimensionId)
+                val icon = DimensionIconCatalog.resolve(key = null, dimensionId = dimensionId)
+                Box(
+                    modifier =
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(tint.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon.imageVector,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+
+            // The title yields first; the avg readout and the pill stay intrinsic.
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .testTag(TestTags.Habits.row(task.id)),
+            )
+            RunningAvgBlock(runningAvg = l1?.runningAvg)
+            Spacer(modifier = Modifier.width(8.dp))
+            StatusPill(status = todayStatus)
+        }
+        Row(
+            modifier = Modifier.padding(top = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            task.dimensionId?.let { dimensionId ->
+                DimensionPill(
+                    label = LocalAppPreferences.current.labelForDimensionId(dimensionId) ?: dimensionId,
+                    tint = getLifeDimensionColor(dimensionId),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            Text(
+                text = "${task.frequency.displayName()} · ${task.durationMinutes} min",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (pending) {
+            Spacer(modifier = Modifier.height(4.dp))
+            ImpactMetrics(
+                impact = impact,
+                impactEnabled = impactEnabled,
+                deltaLevel = deltaLevel,
+                pending = pending,
+            )
+        }
+    }
+}
+
+/** Compact running-average readout: tiny muted label beside a mono value, dash when unknown. */
+@Composable
+private fun RunningAvgBlock(runningAvg: Double?) {
+    val strings = LocalUiStrings.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = strings.locMetricRunningAvg,
+            style =
+                MaterialTheme.typography.labelSmall.copy(
+                    fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.72f,
+                ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Text(
+            text = runningAvg?.let { impactDecimal(it) } ?: "—",
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** One row of Habit, Dimension and Day boost chips for a pending day. */
+@Composable
+private fun ImpactMetrics(
+    impact: HabitImpactDelta?,
+    impactEnabled: Boolean,
+    deltaLevel: ImpactDeltaLevel,
+    pending: Boolean,
+) {
+    val strings = LocalUiStrings.current
+    val boosts = if (impactEnabled && pending) impact else null
+    val selected =
+        when (deltaLevel) {
+            ImpactDeltaLevel.L1 -> 1
+            ImpactDeltaLevel.L2 -> 2
+            ImpactDeltaLevel.L3 -> 3
+        }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ImpactChip(
+            label = strings.locHabit,
+            value = boostText(boosts?.l1RunningAvgDelta),
+            positive = isLiveBoost(boosts?.l1RunningAvgDelta),
+            selected = selected == 1,
+            modifier = Modifier.weight(1f),
+        )
+        ImpactChip(
+            label = strings.locDimension,
+            value = boostText(boosts?.l2RunningAvgDelta),
+            positive = isLiveBoost(boosts?.l2RunningAvgDelta),
+            selected = selected == 2,
+            modifier = Modifier.weight(1f),
+        )
+        ImpactChip(
+            label = strings.locDay,
+            value = boostText(boosts?.l3RunningAvgDelta),
+            positive = isLiveBoost(boosts?.l3RunningAvgDelta),
+            selected = selected == 3,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** Label over a monospace value in a tinted chip; a border marks the selected level. */
+@Composable
+private fun ImpactChip(
+    label: String,
+    value: String,
+    positive: Boolean,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val background =
+        if (positive) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        }
+    Column(
+        modifier =
+            modifier
+                .clip(shape)
+                .background(background)
+                .then(
+                    if (selected) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), shape)
+                    } else {
+                        Modifier
+                    },
+                ).padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = label.uppercase(),
+            style =
+                MaterialTheme.typography.labelSmall.copy(
+                    fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.72f,
+                ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color =
+                if (positive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** Outlined dimension pill tinted with the dimension colour. */
+@Composable
+private fun DimensionPill(
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(50)
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = tint,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            modifier
+                .clip(shape)
+                .border(1.dp, tint.copy(alpha = 0.5f), shape)
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+/** Today's state as a compact pill; only a completed day is filled with the primary container. */
+@Composable
+private fun StatusPill(status: CheckmarkStatus) {
+    val strings = LocalUiStrings.current
+    val text =
+        when (status) {
+            CheckmarkStatus.COMPLETED -> strings.locCompleted
+            CheckmarkStatus.SKIPPED -> strings.locSkipped
+            CheckmarkStatus.MISSED -> strings.locMissed
+            CheckmarkStatus.PENDING, CheckmarkStatus.UNKNOWN -> strings.locPending
+        }
+    val background =
+        when (status) {
+            CheckmarkStatus.COMPLETED -> MaterialTheme.colorScheme.primaryContainer
+            CheckmarkStatus.MISSED -> MaterialTheme.colorScheme.errorContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        }
+    val foreground =
+        when (status) {
+            CheckmarkStatus.COMPLETED -> MaterialTheme.colorScheme.onPrimaryContainer
+            CheckmarkStatus.MISSED -> MaterialTheme.colorScheme.onErrorContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(background)
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (status == CheckmarkStatus.COMPLETED) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = foreground,
+                modifier = Modifier.size(11.dp),
+            )
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = foreground,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Chips only carry a value on a pending day; everywhere else the dash stays muted. */
+private fun boostText(value: Double?): String = value?.let { impactDeltaText(it) } ?: "—"
+
+/** A boost is live only when it is present and positive. */
+private fun isLiveBoost(value: Double?): Boolean = value != null && value > 0.0

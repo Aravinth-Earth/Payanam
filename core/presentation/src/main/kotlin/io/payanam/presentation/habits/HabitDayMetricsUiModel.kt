@@ -2,13 +2,15 @@
 //  SPDX-License-Identifier: AGPL-3.0-or-later
 package io.payanam.presentation.habits
 
+import io.payanam.presentation.scoring.ScoreMetricColumn
+
 /**
  * One chip in the Habits day-metrics strip: a habit-cascade value for today
  * plus its ordinal rank ("X/Y" where Y = distinct historical values).
  *
  * [value] is the formatted display string for today's metric (already rounded/
  * localized by the producer). [rank] is "X/Y" or "—" when no history exists.
- * [label] is the localized chip caption (Day Score, Run Avg, …).
+ * [label] is the fallback chip caption; [column] lets the UI resolve the localized name.
  * [isPlaceholderRank] marks chips whose rank model is not yet built (Due) so the
  * UI can render the rank dimmed/neutral instead of a real ordinal.
  *
@@ -25,6 +27,7 @@ data class DayMetricChipData(
     val isPlaceholderRank: Boolean = false,
     val rankNumber: Int? = null,
     val rankTotal: Int? = null,
+    val column: ScoreMetricColumn? = null,
 )
 
 /**

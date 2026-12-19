@@ -422,8 +422,8 @@ class InteractiveControlNamingTest {
 
         /**
          * The complete inventory of `contentDescription = null` sites in this module's `commonMain`, keyed by
-         * `<relative path>#<enclosing declaration>` and valued by the number of sites recorded there: 45 sites
-         * across 29 declarations, verified against the tree this file's own guard walks.
+         * `<relative path>#<enclosing declaration>` and valued by the number of sites recorded there: 57 sites
+         * across 37 declarations, verified against the tree this file's own guard walks.
          *
          * Every entry is decorative in the sense defined in the KDoc: an icon whose meaning is carried by a
          * sibling `Text` or by a merging container, never the only content of a control the user presses. The
@@ -432,7 +432,7 @@ class InteractiveControlNamingTest {
          * UNCHANGED BY NAMING THE REMAINING CONTROLS, and that is the finding worth recording rather than a
          * stale count. The six controls this file's KDoc used to exclude as nameless were nameless because
          * their labels are SIBLING `Text`s, not because an `Icon` passed a null description - so naming them
-         * removed no site from this table, and the total is still 45 across 29 declarations. One declaration's
+         * removed no site from this table, and the total is still 57 across 37 declarations. One declaration's
          * COMMENT changed: [DimensionIconPicker]'s second site is no longer the only content of a control
          * nobody can name, because the swatch now carries its own description (see the case of that name).
          *
@@ -457,6 +457,10 @@ class InteractiveControlNamingTest {
                 // plus this option's stable key), which is what makes site 2 decorative rather than anonymous;
                 // the recorded count is 2 because BOTH icons are, not because either is unlabelled.
                 "kotlin/io/payanam/core/ui/components/DimensionVisuals.kt#DimensionIconPicker" to 2,
+                // HabitCard: the dimension icon in the clickable card and the check glyph in the pill are both
+                // decorative - a sibling Text names each, and neither icon is a control's only content.
+                "kotlin/io/payanam/core/ui/components/HabitCard.kt#ImpactHabitCard" to 1,
+                "kotlin/io/payanam/core/ui/components/HabitCard.kt#StatusPill" to 1,
                 "kotlin/io/payanam/core/ui/components/ImportDatabaseFileButton.kt#ImportDatabaseFileButtonContent" to 1,
                 "kotlin/io/payanam/core/ui/components/TaskDetailHistoryAndScore.kt#RescheduleHistorySection" to 1,
                 // The slots screen draws one badge per dimension and one plus per add slot; both sit beside a Text
