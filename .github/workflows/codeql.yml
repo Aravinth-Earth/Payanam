@@ -1,8 +1,6 @@
-# CodeQL code scanning — manual build steps for the Kotlin/Compose Android project.
-# Default setup's autobuild cannot trace the multi-module Gradle build (Kotlin +
-# Compose + KSP), so we build explicitly before analysis.
-#
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# CodeQL scanning builds explicitly: default setup's autobuild cannot trace
+# this multi-module Kotlin, Compose and KSP Gradle build.
 name: "CodeQL"
 
 # Only a change to compiled input can change the analysis result. A pull request that touches
@@ -80,7 +78,8 @@ jobs:
           build-mode: manual
 
       - name: Build with Gradle
-        run: ./gradlew assembleDebug :desktop:classes --no-daemon --console=plain
+        # --no-build-cache: a cache-hit compile leaves CodeQL nothing to extract and finalize exits 32.
+        run: ./gradlew assembleDebug :desktop:classes --no-daemon --console=plain --no-build-cache
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@4bfa242aa49c5f7c6770b98670d354a7dfac05f8 # v3.39.1
