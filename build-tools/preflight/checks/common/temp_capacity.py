@@ -9,6 +9,7 @@ cannot hold the scratch space. A healthy machine sees one line and nothing chang
 """
 import os
 import shutil
+import tempfile
 from pathlib import Path
 
 NAME = "Temp directory capacity"
@@ -37,10 +38,15 @@ def _probe(directory: Path) -> bool:
 
 def run(ctx) -> tuple[bool, str]:
     requested = os.environ.get("PAYANAM_BUILD_TMP")
-    primary = Path(requested) if requested else Path(os.environ.get("TMPDIR", "/tmp"))
+    primary = Path(requested) if requested else Path(tempfile.gettempdir())
     if _probe(primary):
         return True, f"{primary} holds {PROBE_BYTES // (1024 * 1024)} MB"
-    fallback = Path(requested or "/var/tmp/payanam-build-tmp")
+    if requested:
+        fallback = Path(requested)
+    elif os.name == "nt":
+        fallback = Path(os.environ.get("SystemDrive", "C:") + os.sep) / "payanam-build-tmp"
+    else:
+        fallback = Path("/var/tmp/payanam-build-tmp")
     try:
         fallback.mkdir(parents=True, exist_ok=True)
     except OSError as error:
@@ -50,6 +56,8 @@ def run(ctx) -> tuple[bool, str]:
         )
     if not _probe(fallback):
         return False, f"{primary} failed the probe and {fallback} cannot hold 64 MB either"
-    ctx.env["TMPDIR"] = str(fallback)
-    os.environ["TMPDIR"] = str(fallback)
+    names = ("TMPDIR", "TEMP", "TMP") if os.name == "nt" else ("TMPDIR",)
+    for name in names:
+        ctx.env[name] = str(fallback)
+        os.environ[name] = str(fallback)
     return True, f"moved to {fallback} (free {shutil.disk_usage(fallback).free // (1024 * 1024)} MB)"

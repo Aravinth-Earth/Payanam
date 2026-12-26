@@ -6,6 +6,7 @@ The task list is explicit rather than derived: a derived list hides what runs, a
 once ran in no gate at all because it was simply never named. The ratchet below fails when a module has
 a src/test and the list does not name it.
 """
+import os
 import subprocess
 from pathlib import Path
 
@@ -42,7 +43,8 @@ def run(ctx) -> tuple[bool, str]:
     ]
     if missing:
         return False, "modules with src/test that the task list does not name: " + ", ".join(missing)
-    result = subprocess.run(["./gradlew", *TASKS], cwd=root, env=ctx.env, capture_output=True, text=True)
+    wrapper = root / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    result = subprocess.run([wrapper, *TASKS], cwd=root, env=ctx.env, capture_output=True, text=True, errors="replace")
     if result.returncode != 0:
         tail = (result.stdout + result.stderr).strip().splitlines()
         return False, tail[-1] if tail else f"gradle exited {result.returncode}"

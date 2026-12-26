@@ -22,12 +22,10 @@ class DesktopDatabasePathResolverTest {
         val directory = "/home/demo/.local/share/Payanam/database"
         val resolver = DesktopDatabasePathResolver(databaseDirectory = { directory })
 
-        // The literal "payanam.db" is deliberate: it pins the name shared with Android, so a change to
-        // either platform's single-sourced name breaks here instead of silently splitting the file.
-        // The name now has exactly one declaration, in the shared schema object both platforms read,
-        // so this pins that single source's value rather than restating it.
+        // The literal "payanam.db" is deliberate: it pins the single-sourced name both platforms read,
+        // so a change to that declaration breaks here instead of silently splitting the database file.
         assertThat(PayanamDatabaseSchema.DATABASE_NAME).isEqualTo("payanam.db")
-        assertThat(resolver.databaseFilePath()).isEqualTo("$directory/payanam.db")
+        assertThat(resolver.databaseFilePath()).isEqualTo(Paths.get(directory, "payanam.db").toString())
     }
 
     @Test
@@ -36,7 +34,7 @@ class DesktopDatabasePathResolverTest {
         val resolver = DesktopDatabasePathResolver(databaseDirectory = { injected })
 
         assertThat(resolver.databaseDirectory()).isEqualTo(injected)
-        assertThat(resolver.databaseFilePath()).isEqualTo("$injected/payanam.db")
+        assertThat(resolver.databaseFilePath()).isEqualTo(Paths.get(injected, "payanam.db").toString())
     }
 
     @Test

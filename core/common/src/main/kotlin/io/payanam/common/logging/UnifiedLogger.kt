@@ -19,6 +19,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -392,9 +395,7 @@ class UnifiedLogger private constructor(
                             if (tmpFile.length() != lengthBefore) {
                                 throw IOException("Log export incomplete: ${tmpFile.name} is short")
                             }
-                            if (!tmpFile.renameTo(target)) {
-                                throw IOException("Atomic rename failed: ${tmpFile.name} → ${target.name}")
-                            }
+                            moveReplacingAtomically(tmpFile, target)
                         } catch (
                             @Suppress("TooGenericExceptionCaught") e: Exception,
                         ) {
@@ -448,9 +449,7 @@ class UnifiedLogger private constructor(
 
                 try {
                     createZipFileAtomic(tmpZip, snapshot)
-                    if (!tmpZip.renameTo(zipFile)) {
-                        throw IOException("Atomic rename failed: ${tmpZip.name} → ${zipFile.name}")
-                    }
+                    moveReplacingAtomically(tmpZip, zipFile)
                     cleanupOldExports(exportDir, keepLast = EXPORT_RETENTION_KEEP)
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception,
@@ -479,6 +478,28 @@ class UnifiedLogger private constructor(
                 null
             }
         }
+
+    /** Publishes [source] at [target], replacing any existing file there on every OS. */
+    @Suppress("SwallowedException")
+    private fun moveReplacingAtomically(
+        source: File,
+        target: File,
+    ) {
+        try {
+            try {
+                Files.move(
+                    source.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (atomicMoveUnsupported: AtomicMoveNotSupportedException) {
+                Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (e: IOException) {
+            throw IOException("Atomic rename failed: ${source.name} → ${target.name}", e)
+        }
+    }
 
     /** Capture the buffer snapshot FIRST, then flush — so session-live.log
      *  carries the not-yet-flushed lines (flush would empty the buffer). */

@@ -78,15 +78,16 @@ class DatabaseInitCountsRegressionTest {
         // rather than on the mere fact that something was logged.
         val recorder = RecordingLogger()
         AppLogger.install(recorder)
+        val databaseFile = File("/tmp/payanam-unreadable-logged.db")
         DatabaseImportIntegritySupport.readCoreCounts(
-            databaseFile = File("/tmp/payanam-unreadable-logged.db"),
+            databaseFile = databaseFile,
             passphrase = "passphrase-that-cannot-open-it",
             encryptionProbe = FakeProbe(counts = mapOf("tasks" to 3)),
         )
 
         val read = recorder.entries.single { it.message == "Reading import integrity core counts" }
         assertThat(read.source).isEqualTo("DatabaseImportIntegritySupport.readCoreCounts")
-        assertThat(read.data["dbFile"]).isEqualTo("/tmp/payanam-unreadable-logged.db")
+        assertThat(read.data["dbFile"]).isEqualTo(databaseFile.absolutePath)
         assertThat(read.data["hasPassphrase"]).isEqualTo(true)
         // And the result is logged too, with the zero visible in the entry - the count that the caller
         // compares is never reported without its own record.

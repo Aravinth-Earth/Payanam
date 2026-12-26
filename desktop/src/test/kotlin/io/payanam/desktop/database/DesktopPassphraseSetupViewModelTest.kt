@@ -18,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,15 +38,9 @@ import java.nio.file.Paths
  * caller handed over - observed through that vault's own state, not through a double that would agree with
  * anything.
  *
- * It does NOT exercise the migration path: the factory builds [DesktopDatabasePathResolver] with no injected
- * directory, so the gate's database path is the per-user one. This class therefore points `user.home` at a
- * per-test [TemporaryFolder] root for every method - asserted, not assumed - so the valid-passphrase case is
- * decided by an empty root on every host rather than by the operator's machine happening to be clean.
- *
- * That matters because the opposite was true until now: on a host whose per-user directory holds an
- * unencrypted `payanam.db`, the migration probe refuses it, the setup path returns without signalling
- * success, and this class hung to its timeout instead of failing. The old note here claimed the case "passes
- * either way"; it did not.
+ * It does NOT exercise the migration path: every factory call here receives a [DesktopDatabasePathResolver]
+ * pinned to the test's own temp directory, so the gate never reads the operator's per-user database.
+ * `user.home` is still pointed at a per-test [TemporaryFolder] root for the default-resolver test below.
  *
  * The *unencrypted-database-present* arm is still not covered by this class. That is a real gap, stated
  * plainly rather than papered over.
@@ -94,6 +89,10 @@ class DesktopPassphraseSetupViewModelTest {
 
     @Test
     fun `the factory's database path lands inside the isolated root, never the operator's home`() {
+        // The user.home override only drives the Linux layout; Windows reads LOCALAPPDATA from the
+        // environment first, so this isolation assertion cannot hold on a Windows host.
+        assumeFalse(System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true))
+
         val resolver = DesktopDatabasePathResolver()
 
         val directory = Paths.get(resolver.databaseDirectory())
@@ -108,7 +107,7 @@ class DesktopPassphraseSetupViewModelTest {
     @Test
     fun `the factory builds the shared ViewModel - not a desktop copy - and a mismatch reaches no vault`() {
         val harness = collaboratorsOverARealStore()
-        val viewModel = databasePassphraseSetupViewModel(harness.collaborators)
+        val viewModel = isolatedSetupViewModel(harness)
 
         // The shared class itself, so the desktop reuses Android's implementation rather than a second one
         // that merely compiles.
@@ -129,7 +128,7 @@ class DesktopPassphraseSetupViewModelTest {
     @Test
     fun `a valid passphrase pair lands in THE vault the caller handed over`() {
         val harness = collaboratorsOverARealStore()
-        val viewModel = databasePassphraseSetupViewModel(harness.collaborators)
+        val viewModel = isolatedSetupViewModel(harness)
         val succeeded = CompletableDeferred<Unit>()
 
         viewModel.configurePassphrase(
@@ -153,7 +152,7 @@ class DesktopPassphraseSetupViewModelTest {
     @Test
     fun `a too-short passphrase is refused before any vault call`() {
         val harness = collaboratorsOverARealStore()
-        val viewModel = databasePassphraseSetupViewModel(harness.collaborators)
+        val viewModel = isolatedSetupViewModel(harness)
 
         viewModel.configurePassphrase(
             passphrase = "short",
@@ -174,7 +173,7 @@ class DesktopPassphraseSetupViewModelTest {
         AppLogger.install(recording)
         loggers += recording
 
-        val viewModel = databasePassphraseSetupViewModel(harness.collaborators)
+        val viewModel = isolatedSetupViewModel(harness)
 
         val line =
             recording.infos.singleOrNull {
@@ -260,6 +259,15 @@ class DesktopPassphraseSetupViewModelTest {
         runBlocking { withTimeout(SETTLE_MILLIS) { succeeded.await() } }
     }
 
+    /** Builds the factory over the harness's test directory, never the operator's real database path. */
+    private fun isolatedSetupViewModel(harness: Harness): DatabasePassphraseSetupViewModel {
+        val resolver = DesktopDatabasePathResolver(databaseDirectory = { harness.databaseDirectory.toString() })
+        return databasePassphraseSetupViewModel(
+            passphraseUnlockCollaborators = harness.collaborators,
+            databasePathResolver = resolver,
+        )
+    }
+
     /**
      * A real [DesktopSecurityStore] over a temp directory, so the vault under test is the same class the
      * shell builds - not a test double that would agree with anything.
@@ -291,12 +299,13 @@ class DesktopPassphraseSetupViewModelTest {
                     ),
                 databaseFile = databaseFile.toFile(),
             )
-        return Harness(collaborators = collaborators, vault = vault)
+        return Harness(collaborators = collaborators, vault = vault, databaseDirectory = securityDirectory)
     }
 
     /** What a test needs to make an identity claim: the collaborators AND the vault they were built from. */
     private data class Harness(
         val collaborators: DesktopPassphraseUnlockCollaborators,
         val vault: DesktopPassphraseVault,
+        val databaseDirectory: Path,
     )
 }

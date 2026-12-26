@@ -21,7 +21,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.attribute.PosixFilePermissions
 import java.time.Instant
 import java.util.Collections
 import java.util.zip.ZipFile
@@ -199,35 +198,28 @@ class DesktopLogExportActionsTest {
         // Stamped at an instant later than the session's, as a real export is.
         clockNow = Instant.parse("2026-03-04T05:07:09Z")
 
-        // The copy goes into logs/exports, so a logs directory that refuses new files refuses the
-        // subdirectory too and the copy fails while the open session log keeps accepting appends
-        // through its existing handle - the exact split the failure arm exists for, and the reason
-        // the file is not deleted (a deleted file under an open writer would swallow the lines
-        // this case asserts).
-        val dir = logsDirectory.toPath()
-        val original = Files.getPosixFilePermissions(dir)
-        Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("r-xr-xr-x"))
-        try {
-            composeRule.onNodeWithText(strings.settingsActionExportLatestLog).performClick()
+        // The copy goes into logs/exports, so a regular file left at that path refuses the
+        // directory creation on every filesystem while the open session log in the parent directory
+        // keeps accepting appends - the split the failure arm exists for.
+        Files.writeString(logsDirectory.toPath().resolve("exports"), "not a directory")
 
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                logText().contains("Debug log exported")
-            }
-            val text = logText()
-            assertThat(text).contains("action=\"exportLatestLog\"")
-            // The failure arm, asserted through `outcome` - the shared LogSanitizer redacts the fileName
-            // value on BOTH arms, so the outcome key is the one the log leaves legible.
-            assertThat(text).contains("outcome=\"failed\"")
-            assertThat(text).contains("fileName=\"")
-            // The screen reports the failure rather than a path.
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule
-                    .onAllNodesWithText(strings.settingsSnackbarLatestLogExportFailed)
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-            }
-        } finally {
-            Files.setPosixFilePermissions(dir, original)
+        composeRule.onNodeWithText(strings.settingsActionExportLatestLog).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            logText().contains("Debug log exported")
+        }
+        val text = logText()
+        assertThat(text).contains("action=\"exportLatestLog\"")
+        // The failure arm, asserted through `outcome` - the shared LogSanitizer redacts the fileName
+        // value on BOTH arms, so the outcome key is the one the log leaves legible.
+        assertThat(text).contains("outcome=\"failed\"")
+        assertThat(text).contains("fileName=\"")
+        // The screen reports the failure rather than a path.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule
+                .onAllNodesWithText(strings.settingsSnackbarLatestLogExportFailed)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
     }
 }

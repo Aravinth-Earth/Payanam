@@ -3,9 +3,11 @@
 package io.payanam.desktop
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 
@@ -76,6 +78,10 @@ class DesktopSecurityStorePersistenceTest {
 
     @Test
     fun `the verifier file is readable only by its owner`() {
+        assumeTrue(
+            "Owner-only mode assertions need POSIX permission bits",
+            FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
+        )
         val directory = tempFolder.newFolder().toPath()
         val store = storeIn(directory)
 
@@ -91,6 +97,10 @@ class DesktopSecurityStorePersistenceTest {
 
     @Test
     fun `a file left with wider permissions is tightened on the next write`() {
+        assumeTrue(
+            "Widening and re-tightening POSIX modes needs POSIX permission bits",
+            FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
+        )
         val directory = tempFolder.newFolder().toPath()
         val store = storeIn(directory)
         val file = store.getSecurityFilePath()

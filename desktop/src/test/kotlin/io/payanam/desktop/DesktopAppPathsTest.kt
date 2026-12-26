@@ -27,6 +27,14 @@ class DesktopAppPathsTest {
 
     private fun expectedRootName(): String = if (DesktopBuildInfo.IS_DEBUG_BUILD) "Payanam-debug" else "Payanam"
 
+    /** Windows production root is always `Payanam`; the debug suffix applies to the Linux layout only. */
+    private fun hostExpectedRootName(): String =
+        if (System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
+            "Payanam"
+        } else {
+            expectedRootName()
+        }
+
     // ── Windows layout ────────────────────────────────────────────────────────────────
 
     @Test
@@ -226,7 +234,7 @@ class DesktopAppPathsTest {
         // Guards the defaults, which every production caller relies on by passing no arguments at all.
         val root = DesktopAppPaths.resolveRootDirectory()
 
-        assertThat(root.fileName.toString()).isEqualTo(expectedRootName())
+        assertThat(root.fileName.toString()).isEqualTo(hostExpectedRootName())
         assertThat(root.toString()).contains("Payanam")
     }
 }

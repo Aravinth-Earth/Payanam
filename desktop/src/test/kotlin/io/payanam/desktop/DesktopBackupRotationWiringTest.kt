@@ -42,10 +42,14 @@ import java.nio.file.Files
  */
 class DesktopBackupRotationWiringTest {
     private val appSource =
-        source("desktop/src/main/kotlin/io/payanam/desktop/DesktopApp.kt").readText()
+        source("desktop/src/main/kotlin/io/payanam/desktop/DesktopApp.kt")
+            .readText()
+            .replace("\r\n", "\n")
 
     private val coreSource =
-        source("core/backup/src/main/kotlin/io/payanam/backup/BackupCoordinatorCore.kt").readText()
+        source("core/backup/src/main/kotlin/io/payanam/backup/BackupCoordinatorCore.kt")
+            .readText()
+            .replace("\r\n", "\n")
 
     /**
      * The body of `runScheduledDesktopBackup`, matched by BRACES from its signature so the slice is
