@@ -3,6 +3,7 @@
 package io.payanam.desktop.database
 
 import io.payanam.desktop.security.DesktopEncryptionStateCheckpoint
+import io.payanam.domain.port.DatabasePathResolver
 import io.payanam.presentation.database.DatabasePassphraseSetupViewModel
 import io.payanam.presentation.database.passphraseSetupViewModel
 import io.payanam.shared.logging.AppLogger
@@ -22,7 +23,7 @@ import kotlinx.coroutines.SupervisorJob
  * | collaborator | source |
  * |---|---|
  * | `vault` | `DesktopPassphraseUnlockCollaborators.vault`, over the one `DesktopSecurityStore` every gate shares |
- * | `databasePathResolver` | [DesktopDatabasePathResolver], the same resolver the init gate uses |
+ * | `databasePathResolver` | caller-supplied [DatabasePathResolver], defaulting to [DesktopDatabasePathResolver] — the same resolver the init gate uses |
  * | `encryptionProbe` | [DesktopDatabaseInitPorts.encryptionProbe], the same probe the init gate uses |
  * | `encryptionStateCheckpoint` | [DesktopEncryptionStateCheckpoint], which reports "not applicable" rather than pretending a rollback checkpoint exists |
  *
@@ -32,6 +33,7 @@ import kotlinx.coroutines.SupervisorJob
  */
 internal fun databasePassphraseSetupViewModel(
     passphraseUnlockCollaborators: DesktopPassphraseUnlockCollaborators,
+    databasePathResolver: DatabasePathResolver = DesktopDatabasePathResolver(),
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ): DatabasePassphraseSetupViewModel {
     AppLogger.current.i(
@@ -40,7 +42,7 @@ internal fun databasePassphraseSetupViewModel(
         mapOf("vault" to passphraseUnlockCollaborators.vault.javaClass.simpleName),
     )
     return passphraseSetupViewModel(
-        databasePathResolver = DesktopDatabasePathResolver(),
+        databasePathResolver = databasePathResolver,
         encryptionProbe = DesktopDatabaseInitPorts.encryptionProbe,
         passphraseVault = passphraseUnlockCollaborators.vault,
         encryptionStateCheckpoint = DesktopEncryptionStateCheckpoint(),
