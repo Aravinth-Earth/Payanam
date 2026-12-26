@@ -1,6 +1,7 @@
 //  SPDX-FileCopyrightText: 2026 Aravinth-Earth
 //  SPDX-License-Identifier: AGPL-3.0-or-later
 package io.payanam.core.ui.time
+// no-test: covered by TimeStartSheetModeTest.kt
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

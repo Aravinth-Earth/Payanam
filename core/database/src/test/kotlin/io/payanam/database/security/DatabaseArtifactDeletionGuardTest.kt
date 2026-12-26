@@ -105,7 +105,7 @@ class DatabaseArtifactDeletionGuardTest {
 
         val unguarded = mutableListOf<String>()
         for (source in sources) {
-            val relative = source.relativeTo(repositoryRoot).path
+            val relative = source.relativeTo(repositoryRoot).path.replace(File.separatorChar, '/')
             unguarded.addAll(violationsIn(stripComments(source.readText()), relative))
         }
         assertThat(unguarded).isEmpty()
@@ -121,7 +121,7 @@ class DatabaseArtifactDeletionGuardTest {
     fun theScan_findsTheArtifactFamilyRegions_itExistsToCheck() {
         val found = mutableListOf<String>()
         for (source in productionSources()) {
-            val relative = source.relativeTo(repositoryRoot).path
+            val relative = source.relativeTo(repositoryRoot).path.replace(File.separatorChar, '/')
             found.addAll(artifactFamilyRegions(stripComments(source.readText()), relative).map { it.path })
         }
         // Both known sites plus every legitimate artifact-family deleter, so the count cannot silently

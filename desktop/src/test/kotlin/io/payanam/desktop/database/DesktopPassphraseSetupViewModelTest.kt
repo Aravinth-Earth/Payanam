@@ -18,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +95,10 @@ class DesktopPassphraseSetupViewModelTest {
 
     @Test
     fun `the factory's database path lands inside the isolated root, never the operator's home`() {
+        // The user.home override only drives the Linux layout; Windows reads LOCALAPPDATA from the
+        // environment first, so this isolation assertion cannot hold on a Windows host.
+        assumeFalse(System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true))
+
         val resolver = DesktopDatabasePathResolver()
 
         val directory = Paths.get(resolver.databaseDirectory())

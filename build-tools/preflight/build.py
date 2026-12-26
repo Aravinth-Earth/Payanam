@@ -70,7 +70,8 @@ def _gradle(root: Path, env: dict[str, str], *tasks: str) -> int:
     properties.append(f"-PbuildPlatform={PLATFORM_NAMES.get(HOST_PLATFORM, HOST_PLATFORM)}")
     properties.append(f"-PbuildTimestamp={env.get('PAYANAM_BUILD_STAMP') or _stamp()}")
     properties.append(f"-PbuildType={env.get('PAYANAM_BUILD_TYPE', 'debug')}")
-    result = subprocess.run(["./gradlew", *properties, *tasks], cwd=root, env=env)
+    wrapper = root / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    result = subprocess.run([wrapper, *properties, *tasks], cwd=root, env=env)
     return result.returncode
 
 
@@ -176,20 +177,25 @@ def desktop(root: Path, env: dict[str, str], build_type: str) -> int:
     if _run_layer("desktop", "pre", root, env):
         return 1
     if sys.platform == "win32":
-        code = _gradle(root, env, "packageMsi", "packageExe")
+        release = build_type == "release"
+        tasks = ("packageReleaseMsi", "packageReleaseExe") if release else ("packageMsi", "packageExe")
+        code = _gradle(root, env, *tasks)
+        win_dir = root / ("desktop/build/compose/binaries/main-release" if release else "desktop/build/compose/binaries/main")
     else:
         code = _gradle(root, env, "packageDeb")
     if code:
         return code
     if sys.platform == "win32":
-        pairs = sorted((root / "desktop/build/compose/binaries/main").rglob("*.exe")) + sorted(
-            (root / "desktop/build/compose/binaries/main").rglob("*.msi")
-        )
+        pairs = sorted(win_dir.rglob("*.exe")) + sorted(win_dir.rglob("*.msi"))
         if not pairs:
             print("  no exe/msi produced", file=sys.stderr)
             return 1
         for artifact in pairs:
-            _publish(root, artifact, "windows", build_type, "windows")
+            published = _publish(root, artifact, "windows", build_type, "windows")
+            if artifact.suffix.lower() == ".exe":
+                env["PAYANAM_WINDOWS_EXE"] = str(published)
+            elif artifact.suffix.lower() == ".msi":
+                env["PAYANAM_WINDOWS_MSI"] = str(published)
         return _run_layer("desktop", "post", root, env)
     debs = sorted((root / "desktop/build/compose/binaries/main/deb").glob("*.deb"))
     if not debs:

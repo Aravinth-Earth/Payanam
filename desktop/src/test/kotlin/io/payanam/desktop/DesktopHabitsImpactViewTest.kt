@@ -234,6 +234,9 @@ class DesktopHabitsImpactViewTest : DesktopAppJourneyHarness() {
      * the habit's title row rather than list order, which is unspecified while both L1 scores tie.
      */
     private fun DesktopComposeUiTest.tapCheckmarkOn(title: String, daysAgo: Int) {
+        waitUntil(timeoutMillis = UI_STATE_TIMEOUT_MS) {
+            onAllNodesWithText(title, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         val titleY =
             onAllNodesWithText(title, useUnmergedTree = true)
                 .onFirst()

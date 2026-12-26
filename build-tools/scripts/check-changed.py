@@ -22,6 +22,7 @@ Exit codes: 0 checks passed, 1 a check failed, 2 nothing to check or bad input.
 """
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -125,7 +126,8 @@ def main(argv=None):
         print(f"  {module}")
 
     print("\nRunning:", " ".join(tasks))
-    result = subprocess.run(["./gradlew", *tasks, "--console=plain"], cwd=root)
+    wrapper = root / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    result = subprocess.run([wrapper, *tasks, "--console=plain"], cwd=root)
     return 0 if result.returncode == 0 else 1
 
 

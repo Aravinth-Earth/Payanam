@@ -5,6 +5,7 @@
 `:core:ui:desktopTest` is named here because no other task runs it: the module's shared-screen tests
 would otherwise run in no gate, and a regression there ships to both platforms unverified.
 """
+import os
 import subprocess
 from pathlib import Path
 
@@ -19,7 +20,9 @@ TASKS = (
 
 
 def run(ctx) -> tuple[bool, str]:
-    result = subprocess.run(["./gradlew", *TASKS], cwd=Path(ctx.root), env=ctx.env, capture_output=True, text=True)
+    root = Path(ctx.root)
+    wrapper = root / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    result = subprocess.run([wrapper, *TASKS], cwd=root, env=ctx.env, capture_output=True, text=True, errors="replace")
     if result.returncode != 0:
         tail = (result.stdout + result.stderr).strip().splitlines()
         return False, tail[-1] if tail else f"gradle exited {result.returncode}"

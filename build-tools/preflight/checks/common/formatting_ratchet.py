@@ -11,6 +11,7 @@ a commit-time one. Spotless itself is still the judge - it is run read-only repo
 is intersected with the files this change touches, because a per-file invocation cannot see the module
 backlog.
 """
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -28,7 +29,7 @@ def changed_kotlin(root: Path) -> list[str]:
     )
     found: set[str] = set()
     for command in commands:
-        result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+        result = subprocess.run(command, cwd=root, capture_output=True, text=True, errors="replace")
         for line in result.stdout.splitlines():
             path = line.strip().replace("\\", "/")
             if path.endswith(".kt"):
@@ -37,12 +38,14 @@ def changed_kotlin(root: Path) -> list[str]:
 
 
 def violating_files(root: Path, env: dict[str, str]) -> set[str]:
+    wrapper = root / ("gradlew.bat" if os.name == "nt" else "gradlew")
     result = subprocess.run(
-        ["./gradlew", "spotlessCheck", "--continue", "--console=plain"],
+        [wrapper, "spotlessCheck", "--continue", "--console=plain"],
         cwd=root,
         env=env,
         capture_output=True,
         text=True,
+        errors="replace",
     )
     violating: set[str] = set()
     module: str | None = None

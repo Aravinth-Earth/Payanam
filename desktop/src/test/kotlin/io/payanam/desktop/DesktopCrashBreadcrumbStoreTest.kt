@@ -16,6 +16,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -265,6 +266,10 @@ class DesktopCrashBreadcrumbStoreTest {
 
     @Test
     fun `the trail file is tightened to owner-only, and re-tightened after it is loosened`() {
+        assumeTrue(
+            "Owner-only mode assertions need POSIX permission bits",
+            FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
+        )
         val file = trailFile()
         val store = storeOver(file, zone = UTC)
 
@@ -272,10 +277,7 @@ class DesktopCrashBreadcrumbStoreTest {
         assertThat(Files.getPosixFilePermissions(file))
             .isEqualTo(PosixFilePermissions.fromString("rw-------"))
 
-        // Asserted without a POSIX guard, matching `DesktopSecurityStorePersistenceTest`, which
-        // makes the same assertion over the same kind of temp folder: a filesystem that cannot
-        // express POSIX modes is one the app's own packaging does not target, and the store's answer
-        // there is to keep writing rather than to refuse (DesktopMain.kt:606-608).
+        // Loosened on disk: the next record must re-tighten it rather than trust the existing mode.
         Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-rw-rw-"))
 
         store.record(source = SOURCE, stage = "step_two")
@@ -344,6 +346,7 @@ class DesktopCrashBreadcrumbStoreTest {
         )
 
         val trail = store.readAndClear()
+        restoreTrailWritable(file)
 
         // THE claim, and the reason this store exists: the caller is told what the dead process was
         // doing. GOES RED if the read and the clear are ever put back into one `runCatching` again -
@@ -377,6 +380,7 @@ class DesktopCrashBreadcrumbStoreTest {
         val before = capturedLog.size
 
         val trail = store.readAndClear()
+        restoreTrailWritable(file)
 
         assertThat(trail).hasSize(1)
         // The report names the store, names the step that failed, and carries the reason - all three,
@@ -452,19 +456,19 @@ class DesktopCrashBreadcrumbStoreTest {
     // ── fixtures ───────────────────────────────────────────────────────────────────
 
     /**
-     * Makes the trail file readable but not writable, so a drain's read succeeds and its clear fails.
-     *
-     * Mode `r--r--r--` rather than `chmod` or a directory: the store opens the file for writing
-     * through `RandomAccessFile("rw")`, and POSIX permission bits are the one thing that stops that
-     * while leaving `Files.readString` working. Portable to any POSIX filesystem - verified on the
-     * tmpfs this machine's tests run on - and it is the failure the production split is written for.
-     *
-     * It is NOT portable to root, which bypasses the permission bits entirely. The tests that use it
-     * guard with `fileCannotBeTruncated` rather than assuming, so a root-run CI reports a skip instead
-     * of a false green.
+     * Makes the trail file readable but not writable: POSIX `r--r--r--`, else the read-only attribute.
      */
     private fun makeTrailUnwritable(target: Path) {
-        Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("r--r--r--"))
+        if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("r--r--r--"))
+        } else {
+            target.toFile().setWritable(false)
+        }
+    }
+
+    /** Restores write access so a non-POSIX temp file can still be deleted after the test. */
+    private fun restoreTrailWritable(target: Path) {
+        target.toFile().setWritable(true)
     }
 
     /**

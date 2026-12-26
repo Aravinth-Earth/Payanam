@@ -63,6 +63,7 @@ class DatabaseArtifactsContractTest {
         // family from the argument's own name and parent is what stops an imported `exported.db` from
         // being paired with the production `payanam.db-wal`.
         val relocated = java.io.File("/var/lib/payanam/import/exported.db")
+        val expectedParent = relocated.parent
         assertThat(DatabaseArtifacts.filesFor(relocated).map { it.name })
             .containsExactly(
                 "exported.db",
@@ -71,7 +72,7 @@ class DatabaseArtifactsContractTest {
                 "exported.db-journal",
             ).inOrder()
         assertThat(DatabaseArtifacts.filesFor(relocated).map { it.parent })
-            .containsExactly("/var/lib/payanam/import", "/var/lib/payanam/import", "/var/lib/payanam/import", "/var/lib/payanam/import")
+            .containsExactly(expectedParent, expectedParent, expectedParent, expectedParent)
     }
 
     @Test

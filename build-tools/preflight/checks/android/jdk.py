@@ -10,16 +10,21 @@ NAME = "Java toolchain"
 MIN_MAJOR = 17
 
 
+def _java_executable() -> str:
+    return "java.exe" if os.name == "nt" else "java"
+
+
 def _java_home(root: Path) -> Path | None:
+    executable = _java_executable()
     configured = os.environ.get("JAVA_HOME")
-    if configured and (Path(configured) / "bin/java").exists():
+    if configured and (Path(configured) / "bin" / executable).exists():
         return Path(configured)
     properties = root / "gradle.properties"
     if properties.is_file():
         match = re.search(r"^org\.gradle\.java\.home=(.+)$", properties.read_text(encoding="utf-8"), re.MULTILINE)
         if match:
             candidate = Path(match.group(1).strip())
-            if (candidate / "bin/java").exists():
+            if (candidate / "bin" / executable).exists():
                 return candidate
     return None
 
@@ -27,7 +32,7 @@ def _java_home(root: Path) -> Path | None:
 def run(ctx) -> tuple[bool, str]:
     root = Path(ctx.root)
     home = _java_home(root)
-    java = str(home / "bin/java") if home else "java"
+    java = str(home / "bin" / _java_executable()) if home else "java"
     try:
         result = subprocess.run([java, "-version"], capture_output=True, text=True)
     except FileNotFoundError:
